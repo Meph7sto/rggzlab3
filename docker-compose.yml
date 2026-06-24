@@ -34,41 +34,6 @@ services:
       retries: 10
       start_period: 30s
 
-  python-sidecar:
-    build:
-      context: .
-      dockerfile: deploy/docker/Dockerfile.python-sidecar
-    container_name: cloudys-python-sidecar
-    restart: unless-stopped
-    environment:
-      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
-      - DEEPSEEK_API_URL=${DEEPSEEK_API_URL:-https://api.deepseek.com}
-      - DEEPSEEK_MODEL=${DEEPSEEK_MODEL:-deepseek-v4-pro}
-      - SKIP_KB_LOAD=${SKIP_KB_LOAD:-true}
-    healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)\" || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
-
-  inference-service:
-    image: eclipse-temurin:17-jre-alpine
-    container_name: cloudys-inference
-    restart: unless-stopped
-    depends_on:
-      eureka:
-        condition: service_healthy
-      python-sidecar:
-        condition: service_healthy
-    volumes:
-      - ./services/inference-service/target/inference-service-1.0.0-SNAPSHOT-exec.jar:/app/inference-service.jar
-    working_dir: /app
-    command: ["java", "-jar", "inference-service.jar"]
-    environment:
-      EUREKA_SERVER_URL: http://cloudys-eureka:8888/eureka
-      PYTHON_BRIDGE_BASE_URL: http://cloudys-python-sidecar:8000
-
   # ========================
   # Business Services
   # ========================
@@ -153,34 +118,6 @@ services:
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-cloudys-jwt-secret-change-in-production}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8003/actuator/health/liveness || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 40s
-
-  requirement-analysis-service:
-    image: eclipse-temurin:17-jre-alpine
-    container_name: cloudys-analysis
-    restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
-      eureka:
-        condition: service_healthy
-    volumes:
-      - ./services/requirement-analysis-service/target/requirement-analysis-service-1.0.0-SNAPSHOT-exec.jar:/app/requirement-analysis-service.jar
-    working_dir: /app
-    command: ["java", "-jar", "requirement-analysis-service.jar"]
-    environment:
-      EUREKA_SERVER_URL: http://cloudys-eureka:8888/eureka
-      POSTGRES_HOST: cloudys-postgres
-      POSTGRES_PORT: "5432"
-      POSTGRES_USER: ${POSTGRES_USER:-cloudys}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cloudys_dev}
-      POSTGRES_DB: ${POSTGRES_DB:-cloudys}
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-cloudys-jwt-secret-change-in-production}
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8004/actuator/health/liveness || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5

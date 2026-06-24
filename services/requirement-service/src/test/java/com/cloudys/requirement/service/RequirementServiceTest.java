@@ -13,7 +13,6 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -22,10 +21,7 @@ import com.cloudys.common.core.exception.ErrorResponse;
 import com.cloudys.requirement.client.AuthServiceClient;
 import com.cloudys.requirement.client.BaselineServiceClient;
 import com.cloudys.requirement.client.ProjectServiceClient;
-import com.cloudys.requirement.client.RequirementAnalysisClient;
-import com.cloudys.requirement.dto.AnalysisImportResponse;
 import com.cloudys.requirement.dto.CreateRequirementRequest;
-import com.cloudys.requirement.dto.ImportRequirementsRequest;
 import com.cloudys.requirement.entity.ManageRequirement;
 import com.cloudys.requirement.repository.DefectRepository;
 import com.cloudys.requirement.repository.ManageRequirementRepository;
@@ -46,8 +42,6 @@ class RequirementServiceTest {
     private ProjectServiceClient projectServiceClient;
     @Mock
     private BaselineServiceClient baselineServiceClient;
-    @Mock
-    private RequirementAnalysisClient requirementAnalysisClient;
 
     @InjectMocks
     private RequirementService requirementService;
@@ -87,34 +81,6 @@ class RequirementServiceTest {
         assertThat(created.get("requirement_type")).isEqualTo("top_level");
         assertThat(created.get("source_level")).isEqualTo("L3");
         verify(requirementRepository).save(any(ManageRequirement.class));
-    }
-
-    @Test
-    void importFromSessionBuildsHierarchyAndStats() {
-        AnalysisImportResponse export = new AnalysisImportResponse(
-                List.of(new AnalysisImportResponse.AnalysisRequirementRecord("top-1", "L2", "Top text")),
-                List.of(new AnalysisImportResponse.AnalysisLowLevelRequirementRecord(
-                        "low-1", "top-1", "Top text", "Low text", "api", List.of("ac1"), "manual", Map.of("k", "v"))),
-                List.of(new AnalysisImportResponse.AnalysisLowLevelLinkRecord("low-1", "top-1"))
-        );
-        when(requirementAnalysisClient.exportSessionRequirements("session-1")).thenReturn(export);
-        when(requirementRepository.findByProjectIdAndDeletedFalse("proj-1")).thenReturn(List.of());
-        when(requirementRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
-
-        Map<String, Object> result = requirementService.importFromSession("proj-1", new ImportRequirementsRequest("session-1", "tree"));
-
-        assertThat(result.get("inserted")).isEqualTo(2);
-        @SuppressWarnings("unchecked")
-        Map<String, Object> stats = (Map<String, Object>) result.get("stats");
-        assertThat(stats.get("top_level_total")).isEqualTo(1);
-        assertThat(stats.get("low_level_total")).isEqualTo(1);
-
-        ArgumentCaptor<ManageRequirement> captor = ArgumentCaptor.forClass(ManageRequirement.class);
-        verify(requirementRepository, org.mockito.Mockito.times(2)).save(captor.capture());
-        List<ManageRequirement> saved = captor.getAllValues();
-        assertThat(saved.get(0).getRequirementType()).isEqualTo("top_level");
-        assertThat(saved.get(1).getRequirementType()).isEqualTo("low_level");
-        assertThat(saved.get(1).getParentId()).isEqualTo(saved.get(0).getReqId());
     }
 
     @Test

@@ -89,7 +89,6 @@ public class ProjectManagementService {
             project.setStatus(request.status());
         }
         if (request.productId() != null) project.setProductId(request.productId());
-        if (request.currentSessionId() != null) project.setCurrentSessionId(request.currentSessionId());
         Project saved = projectRepository.save(project);
         auditLogService.record(saved.getProjectId(), saved.getProductId(), "project.update", "project", saved.getProjectId(),
                 Map.of("description", "更新项目 " + saved.getName(), "name", saved.getName()));
@@ -206,7 +205,6 @@ public class ProjectManagementService {
         map.put("description", project.getDescription());
         map.put("status", project.getStatus());
         map.put("product_id", project.getProductId());
-        map.put("current_session_id", project.getCurrentSessionId());
         map.put("created_by", project.getCreatedBy());
         map.put("created_at", project.getCreatedAt());
         map.put("updated_at", project.getUpdatedAt());

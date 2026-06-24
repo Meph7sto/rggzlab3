@@ -29,11 +29,6 @@
             <groupId>com.cloudys</groupId>
             <artifactId>common-security</artifactId>
         </dependency>
-        <dependency>
-            <groupId>com.cloudys</groupId>
-            <artifactId>common-python-bridge</artifactId>
-        </dependency>
-
         <!-- All service modules: test scope, their classes used in shared context -->
         <dependency>
             <groupId>com.cloudys</groupId>
@@ -50,12 +45,6 @@
             <artifactId>requirement-service</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <dependency>
-            <groupId>com.cloudys</groupId>
-            <artifactId>requirement-analysis-service</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-
         <!-- Spring Boot -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

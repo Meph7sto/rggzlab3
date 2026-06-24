@@ -53,30 +53,24 @@ export REGISTRY TAG
 envsubst < "${K8S_DIR}/02-eureka-service.yml" | kubectl apply -f -
 kubectl wait --for=condition=ready pod -l app=eureka-service -n "${K8S_NAMESPACE}" --timeout=60s
 
-# 4. 部署 DeepSeek Secret（推理服务依赖）
-echo ">>> 4. 部署 DeepSeek Secret"
-kubectl apply -f "${K8S_DIR}/98-deepseek-secret.yml"
-
-# 5. 部署业务服务
-echo ">>> 5. 部署业务服务"
+# 4. 部署业务服务
+echo ">>> 4. 部署业务服务"
 for yaml in \
   "${K8S_DIR}/04-auth-service.yml" \
   "${K8S_DIR}/05-project-service.yml" \
-  "${K8S_DIR}/06-requirement-service.yml" \
-  "${K8S_DIR}/07-requirement-analysis-service.yml" \
-  "${K8S_DIR}/09-inference-service.yml"; do
+  "${K8S_DIR}/06-requirement-service.yml"; do
   envsubst < "${yaml}" | kubectl apply -f -
 done
 
-# 6. 部署 Gateway（最后部署，依赖其他服务注册到 Eureka）
-echo ">>> 6. 部署 Gateway"
+# 5. 部署 Gateway（最后部署，依赖其他服务注册到 Eureka）
+echo ">>> 5. 部署 Gateway"
 envsubst < "${K8S_DIR}/03-gateway-service.yml" | kubectl apply -f -
 
-# 7. 部署 Ingress (可选)
-echo ">>> 7. 部署 Ingress"
+# 6. 部署 Ingress (可选)
+echo ">>> 6. 部署 Ingress"
 kubectl apply -f "${K8S_DIR}/08-ingress.yml" || echo "  Ingress 部署失败（如未安装 Ingress Controller 可忽略）"
 
-# 8. 验证部署结果
+# 7. 验证部署结果
 echo ""
 echo "=== 验证部署结果 ==="
 echo ""

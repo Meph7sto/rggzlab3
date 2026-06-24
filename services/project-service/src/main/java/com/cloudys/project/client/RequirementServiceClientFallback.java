@@ -22,11 +22,6 @@ public class RequirementServiceClientFallback implements RequirementServiceClien
     }
 
     @Override
-    public Map<String, Object> importRequirements(String projectId, Map<String, Object> request) {
-        return error("需求服务不可用，无法导入需求");
-    }
-
-    @Override
     public Map<String, Object> getRequirement(String reqId) {
         return error("需求服务不可用，无法加载需求详情");
     }

@@ -39,22 +39,8 @@ public final class Constants {
     public static final String STATUS_ARCHIVED = "archived";
 
     // ========================
-    // Agent 相关
-    // ========================
-    public static final String AGENT_TYPE_REQUIREMENT = "requirement_agent";
-    public static final String GRAPH_TYPE_TOPOLOGY = "execution_topology_template";
-    public static final String GRAPH_TYPE_RUNTIME = "agent_runtime_execution";
-
-    // ========================
     // HTTP 头部
     // ========================
     public static final String HEADER_AUTHORIZATION = "Authorization";
     public static final String TOKEN_PREFIX = "Bearer ";
-
-    // ========================
-    // 消息角色
-    // ========================
-    public static final String MSG_ROLE_USER = "user";
-    public static final String MSG_ROLE_ASSISTANT = "assistant";
-    public static final String MSG_ROLE_SYSTEM = "system";
 }

@@ -13,7 +13,7 @@
 
     <artifactId>api-compatibility-tests</artifactId>
     <name>API Compatibility Tests</name>
-    <description>验证 Java 后端 API 与前端 Vue 3 及原 Python FastAPI 的兼容性</description>
+    <description>验证 Java 后端 API 与 Vue 3 前端的兼容性</description>
 
     <dependencies>
         <!-- Common modules -->
@@ -46,17 +46,6 @@
             <artifactId>requirement-service</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <dependency>
-            <groupId>com.cloudys</groupId>
-            <artifactId>requirement-analysis-service</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>com.cloudys</groupId>
-            <artifactId>inference-service</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-
         <!-- Spring Boot -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

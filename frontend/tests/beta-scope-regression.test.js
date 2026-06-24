@@ -16,15 +16,6 @@ test('AccountView routes the My Files entry to beta-my-files', () => {
   assert.doesNotMatch(source, /router\.push\(\{\s*name:\s*'beta-account'\s*\}\)/)
 })
 
-test('RequirementsCollectionView keeps the advanced entry navigation', () => {
-  const source = readSource('views/beta/RequirementsCollectionView.vue')
-
-  assert.match(
-    source,
-    /function openAdvanced\(\)\s*\{\s*router\.push\(\{\s*name:\s*'beta-collection-advanced'\s*\}\)\s*\}/s
-  )
-})
-
 test('RequirementsView keeps the defects deep-link flow', () => {
   const source = readSource('views/beta/RequirementsView.vue')
 
@@ -34,11 +25,13 @@ test('RequirementsView keeps the defects deep-link flow', () => {
   assert.match(source, /return_route:/)
 })
 
-test('Sidebar excludes out-of-scope beta review and multimodal nav items', () => {
+test('Sidebar exposes the current beta requirement tool nav items', () => {
   const source = readSource('components/beta/Sidebar.vue')
 
-  assert.doesNotMatch(source, /\{ key: "multimodal-ingestion", label: "多模态导入"/)
-  assert.doesNotMatch(source, /\{ key: "reviews", label: "评审管理"/)
+  assert.match(source, /\{ key: "requirements", label: "需求列表"/)
+  assert.match(source, /\{ key: "traceability", label: "需求追溯"/)
+  assert.match(source, /\{ key: "defects", label: "缺陷管理"/)
+  assert.match(source, /\{ key: "reports", label: "报告"/)
 })
 
 test('Dashboard shortcuts no longer navigate to excluded review or invalid tracking pages', () => {

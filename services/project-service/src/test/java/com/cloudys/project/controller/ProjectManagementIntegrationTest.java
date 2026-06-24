@@ -133,8 +133,6 @@ class ProjectManagementIntegrationTest {
                 .thenReturn(Map.of("defect_id", "def-created", "project_id", "proj-x", "title", "Updated defect"));
         org.mockito.Mockito.when(requirementServiceClient.deleteDefect(eq("def-created")))
                 .thenReturn(Map.of("message", "缺陷已删除"));
-        org.mockito.Mockito.when(requirementServiceClient.importRequirements(eq("proj-x"), anyMap()))
-                .thenReturn(Map.of("inserted", 2, "inserted_l123", 1, "inserted_l4", 1));
         org.mockito.Mockito.when(requirementServiceClient.moveRequirement(eq("req-created"), anyMap()))
                 .thenReturn(Map.of("message", "需求已移动"));
         org.mockito.Mockito.when(requirementServiceClient.deleteRequirement(eq("req-created"), eq(false)))
@@ -169,13 +167,6 @@ class ProjectManagementIntegrationTest {
                         .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.projects[0].project_id", is(projectId)));
-
-        mockMvc.perform(patch("/api/v2/manage/projects/" + projectId)
-                        .header("Authorization", "Bearer " + adminToken)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(json(Map.of("current_session_id", "session-1"))))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.current_session_id", is("session-1")));
 
         mockMvc.perform(delete("/api/v2/manage/projects/" + projectId)
                         .header("Authorization", "Bearer " + adminToken))

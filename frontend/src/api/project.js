@@ -26,10 +26,6 @@ export const manageApi = {
         return resp.data
     },
 
-    async setProjectSession(projectId, sessionId) {
-        return this.updateProject(projectId, { current_session_id: sessionId })
-    },
-
     async deleteProject(projectId) {
         const resp = await api.delete(`/manage/projects/${encodeURIComponent(projectId)}`)
         if (resp.data?.error) throw new Error(resp.data.error)
@@ -106,17 +102,6 @@ export const manageApi = {
         })
         if (resp.data?.error) throw new Error(resp.data.error)
         return resp.data
-    },
-
-    async importFromSession(projectId, payload) {
-        const resp = await api.post(`/manage/projects/${encodeURIComponent(projectId)}/requirements/import`, payload)
-        if (resp.data?.error) throw new Error(resp.data.error)
-        return resp.data
-    },
-
-    // Backward-compatible alias (old naming).
-    async importFromL123(projectId, payload) {
-        return this.importFromSession(projectId, payload)
     },
 
     async createMilestone(projectId, payload) {

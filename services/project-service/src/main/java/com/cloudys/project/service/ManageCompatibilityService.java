@@ -111,18 +111,6 @@ public class ManageCompatibilityService {
         return invoke(() -> unwrap(requirementServiceClient.deleteRequirement(reqId, cascade)));
     }
 
-    @Transactional
-    public Map<String, Object> importRequirements(String projectId, Map<String, Object> request) {
-        Map<String, Object> response = invoke(() -> unwrap(requirementServiceClient.importRequirements(projectId, request)));
-        auditLogService.record(projectId,
-                String.valueOf(projectManagementService.get(projectId).get("product_id")),
-                "requirement.import",
-                "project",
-                projectId,
-                Map.of("description", "导入 Session 需求到项目", "session_id", request.get("session_id")));
-        return response;
-    }
-
     @Transactional(readOnly = true)
     public Map<String, Object> listAudits(String projectId, int limit) {
         return auditLogService.listProjectAudits(projectId, limit);

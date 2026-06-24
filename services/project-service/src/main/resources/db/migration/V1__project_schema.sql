@@ -41,7 +41,6 @@ CREATE TABLE IF NOT EXISTS manage_projects (
     description TEXT,
     status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'archived')),
     product_id TEXT REFERENCES manage_products(product_id) ON DELETE SET NULL,
-    current_session_id TEXT,
     created_by TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()

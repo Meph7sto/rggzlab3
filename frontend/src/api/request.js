@@ -75,13 +75,7 @@ export async function readErrorPayload(response) {
 // - 生产环境由 Nginx 反代 /api/v2 到后端
 export const api = axios.create({
     baseURL: '/api/v2',
-    timeout: 1800000, // 30分钟超时，批量分析需要较长时间
-    headers: { 'Content-Type': 'application/json' },
-})
-
-export const inferenceAxios = axios.create({
-    baseURL: '/inference',
-    timeout: 1800000, // 30分钟超时，模型推理可能需要较长时间
+    timeout: 180000,
     headers: { 'Content-Type': 'application/json' },
 })
 
@@ -126,10 +120,5 @@ api.interceptors.request.use((config) => {
     }
     return config
 })
-
-inferenceAxios.interceptors.response.use(
-    (resp) => resp,
-    (err) => Promise.reject(err)
-)
 
 export default api

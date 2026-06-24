@@ -77,10 +77,6 @@ public abstract class FullLinkBaseTest {
         return baseUrl() + "/api/v2/requirements" + path;
     }
 
-    protected String analysisUrl(String path) {
-        return baseUrl() + "/api/v2/analysis" + path;
-    }
-
     /**
      * Combined Spring Boot configuration that scans all service packages
      * plus common modules for JPA entities and shared beans.
@@ -94,8 +90,7 @@ public abstract class FullLinkBaseTest {
         // Business services
         "com.cloudys.auth",
         "com.cloudys.project",
-        "com.cloudys.requirement",
-        "com.cloudys.requirementanalysis"
+        "com.cloudys.requirement"
     })
     public static class FullLinkTestConfig {
     }

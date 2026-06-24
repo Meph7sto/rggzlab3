@@ -13,8 +13,6 @@ scrape_configs:
           - 'host.docker.internal:25704'  # auth-service
           - 'host.docker.internal:25705'  # project-service
           - 'host.docker.internal:25706'  # requirement-service
-          - 'host.docker.internal:25707'  # requirement-analysis-service
-          - 'host.docker.internal:25703'  # inference-service
           - 'host.docker.internal:25698'  # gateway-service
         labels:
           namespace: cloudys

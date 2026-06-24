@@ -16,14 +16,13 @@
     <version>1.0.0-SNAPSHOT</version>
     <packaging>pom</packaging>
     <name>cloudys</name>
-    <description>cloudys — 需求工程语义分析平台 (Spring Boot 3 + Spring Cloud 微服务版)</description>
+    <description>cloudys — 需求工程管理平台 (Spring Boot 3 + Spring Cloud 微服务版)</description>
 
     <modules>
         <!-- Common shared modules -->
         <module>common/common-core</module>
         <module>common/common-dto</module>
         <module>common/common-security</module>
-        <module>common/common-python-bridge</module>
 
         <!-- Microservices -->
         <module>services/gateway-service</module>
@@ -31,8 +30,6 @@
         <module>services/auth-service</module>
         <module>services/project-service</module>
         <module>services/requirement-service</module>
-        <module>services/requirement-analysis-service</module>
-        <module>services/inference-service</module>
 
         <!-- Integration test modules -->
         <module>services/full-link-tests</module>
@@ -82,12 +79,6 @@
                 <artifactId>common-security</artifactId>
                 <version>${project.version}</version>
             </dependency>
-            <dependency>
-                <groupId>com.cloudys</groupId>
-                <artifactId>common-python-bridge</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-
             <!-- Springdoc OpenAPI -->
             <dependency>
                 <groupId>org.springdoc</groupId>

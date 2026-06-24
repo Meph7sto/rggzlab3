@@ -16,7 +16,7 @@
             <p class="eyebrow">系统入口选择 · Entry Selection</p>
             <h1>欢迎使用 Semantic Atlas</h1>
             <p class="lead">
-              当前迁移版本仅开放正式版 Beta 工作台，覆盖项目管理、需求采集、需求分析、需求展示与账户管理等核心流程。
+              当前迁移版本仅开放正式版 Beta 工作台，覆盖产品项目管理、需求管理、缺陷跟踪、追溯报表与账户管理等核心流程。
             </p>
           </div>
 
@@ -38,15 +38,15 @@
                 <ul class="feature-list">
                   <li>
                     <CheckCircle2 class="check-icon" />
-                    <span>项目仪表盘与概览</span>
+                    <span>产品与项目管理</span>
                   </li>
                   <li>
                     <CheckCircle2 class="check-icon" />
-                    <span>需求管理与分析</span>
+                    <span>需求清单与基线</span>
                   </li>
                   <li>
                     <CheckCircle2 class="check-icon" />
-                    <span>会话级需求查看</span>
+                    <span>缺陷跟踪与追溯</span>
                   </li>
                   <li>
                     <CheckCircle2 class="check-icon" />

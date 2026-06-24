@@ -87,12 +87,6 @@ public class ManageCompatibilityController {
         return ResponseEntity.ok(manageCompatibilityService.deleteRequirement(reqId, cascade));
     }
 
-    @PostMapping("/projects/{projectId}/requirements/import")
-    public ResponseEntity<Map<String, Object>> importRequirements(@PathVariable String projectId,
-                                                                    @RequestBody Map<String, Object> request) {
-        return ResponseEntity.ok(manageCompatibilityService.importRequirements(projectId, request));
-    }
-
     @GetMapping("/projects/{projectId}/audits")
     public ResponseEntity<Map<String, Object>> listAudits(@PathVariable String projectId,
                                                            @RequestParam(name = "limit", defaultValue = "100") int limit) {

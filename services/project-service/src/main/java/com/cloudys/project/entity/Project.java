@@ -34,9 +34,6 @@ public class Project {
     @Column(name = "product_id")
     private String productId;
 
-    @Column(name = "current_session_id")
-    private String currentSessionId;
-
     @Column(name = "created_by")
     private String createdBy;
 

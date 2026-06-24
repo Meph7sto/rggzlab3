@@ -36,8 +36,6 @@ class AuthFlywayBaselineRegressionTest {
                 "project_members should exist when the shared schema already contains tables");
         assertTrue(tableExists(dataSource, "member_roles"),
                 "member_roles should exist when the shared schema already contains tables");
-        assertTrue(tableExists(dataSource, "execution_graphs"),
-                "later auth-service migrations should still apply");
         assertEquals(1, countUsersNamed(dataSource, "admin"),
                 "default admin seed user should be present after auth migrations");
     }

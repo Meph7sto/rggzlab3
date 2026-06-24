@@ -7,20 +7,13 @@ import RegisterView from '../views/beta/RegisterView.vue'
 import DashboardView from '../views/beta/DashboardView.vue'
 import ProjectManageView from '../views/beta/ProjectManageView.vue'
 import ProductManageView from '../views/beta/ProductManageView.vue'
-import RequirementsCollectionView from '../views/beta/RequirementsCollectionView.vue'
-import RequirementsAnalysisView from '../views/beta/RequirementsAnalysisView.vue'
 import RequirementsView from '../views/beta/RequirementsView.vue'
-import RequirementsSessionView from '../views/beta/RequirementsSessionView.vue'
 import AccountView from '../views/beta/AccountView.vue'
 import UserManageView from '../views/beta/UserManageView.vue'
 import DefectsView from '../views/beta/DefectsView.vue'
 import TraceabilityView from '../views/beta/TraceabilityView.vue'
 import ReportView from '../views/beta/ReportView.vue'
-import RequirementGraphView from '../views/beta/RequirementGraphView.vue'
-import RequirementsAcquisitionView from '../views/beta/RequirementsAcquisitionView.vue'
-import CollectionAdvancedView from '../views/beta/CollectionAdvancedView.vue'
 import MyFilesView from '../views/beta/MyFilesView.vue'
-import RequirementsManageWorkbenchView from '../views/beta/RequirementsManageWorkbenchView.vue'
 
 const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
@@ -72,27 +65,9 @@ const router = createRouter({
                     meta: { requiresAuth: true },
                 },
                 {
-                    path: 'requirements-collection',
-                    name: 'beta-requirements-collection',
-                    component: RequirementsCollectionView,
-                    meta: { requiresAuth: true },
-                },
-                {
-                    path: 'requirements-analysis',
-                    name: 'beta-requirements-analysis',
-                    component: RequirementsAnalysisView,
-                    meta: { requiresAuth: true },
-                },
-                {
                     path: 'requirements',
                     name: 'beta-requirements',
                     component: RequirementsView,
-                    meta: { requiresAuth: true },
-                },
-                {
-                    path: 'requirements-session',
-                    name: 'beta-requirements-session',
-                    component: RequirementsSessionView,
                     meta: { requiresAuth: true },
                 },
                 {
@@ -123,27 +98,9 @@ const router = createRouter({
                     meta: { requiresAuth: true },
                 },
                 {
-                    path: 'multimodal-ingestion',
-                    name: 'beta-multimodal-ingestion',
-                    redirect: { name: 'beta-requirements-collection' },
-                    meta: { requiresAuth: true },
-                },
-                {
                     path: 'reports',
                     name: 'beta-reports',
                     component: ReportView,
-                    meta: { requiresAuth: true },
-                },
-                {
-                    path: 'requirement-graph',
-                    name: 'beta-requirement-graph',
-                    component: RequirementGraphView,
-                    meta: { requiresAuth: true },
-                },
-                {
-                    path: 'requirements-acquisition',
-                    name: 'beta-requirements-acquisition',
-                    component: RequirementsAcquisitionView,
                     meta: { requiresAuth: true },
                 },
                 {
@@ -153,21 +110,9 @@ const router = createRouter({
                     meta: { requiresAuth: true },
                 },
                 {
-                    path: 'collection-advanced',
-                    name: 'beta-collection-advanced',
-                    component: CollectionAdvancedView,
-                    meta: { requiresAuth: true },
-                },
-                {
                     path: 'my-files',
                     name: 'beta-my-files',
                     component: MyFilesView,
-                    meta: { requiresAuth: true },
-                },
-                {
-                    path: 'requirements-manage',
-                    name: 'beta-requirements-manage',
-                    component: RequirementsManageWorkbenchView,
                     meta: { requiresAuth: true },
                 },
             ],

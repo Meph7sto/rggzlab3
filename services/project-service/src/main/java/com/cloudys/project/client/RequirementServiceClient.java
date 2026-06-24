@@ -22,9 +22,6 @@ public interface RequirementServiceClient {
     @PostMapping("/projects/{projectId}/requirements")
     Map<String, Object> createRequirement(@PathVariable String projectId, @RequestBody Map<String, Object> request);
 
-    @PostMapping("/projects/{projectId}/requirements/import")
-    Map<String, Object> importRequirements(@PathVariable String projectId, @RequestBody Map<String, Object> request);
-
     @GetMapping("/{reqId}")
     Map<String, Object> getRequirement(@PathVariable String reqId);
 

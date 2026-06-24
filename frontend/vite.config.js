@@ -35,10 +35,6 @@ export default defineConfig({
       '/api/v2/': {
         target: gatewayTarget,
         changeOrigin: true
-      },
-      '/inference': {
-        target: gatewayTarget,
-        changeOrigin: true,
       }
     }
   },
@@ -48,10 +44,6 @@ export default defineConfig({
       '/api/v2/': {
         target: gatewayTarget,
         changeOrigin: true
-      },
-      '/inference': {
-        target: gatewayTarget,
-        changeOrigin: true,
       }
     }
   }

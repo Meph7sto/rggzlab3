@@ -45,18 +45,18 @@ test('unwrapApiPayload throws logical backend error', () => {
 })
 
 test('unwrapApiField returns top-level named field', () => {
-  const sessions = [{ session_id: 'demo-1' }]
+  const projects = [{ project_id: 'demo-1' }]
 
   assert.deepEqual(
     unwrapApiField(
       {
-        sessions,
+        projects,
       },
-      'sessions',
+      'projects',
       [],
-      '获取会话失败'
+      '获取项目失败'
     ),
-    sessions
+    projects
   )
 })
 

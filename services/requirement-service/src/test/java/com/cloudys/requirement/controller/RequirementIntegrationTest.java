@@ -4,12 +4,10 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -29,8 +27,6 @@ import com.cloudys.common.security.JwtTokenProvider;
 import com.cloudys.requirement.client.AuthServiceClient;
 import com.cloudys.requirement.client.BaselineServiceClient;
 import com.cloudys.requirement.client.ProjectServiceClient;
-import com.cloudys.requirement.client.RequirementAnalysisClient;
-import com.cloudys.requirement.dto.AnalysisImportResponse;
 import com.cloudys.requirement.repository.DefectRepository;
 import com.cloudys.requirement.repository.ManageRequirementRepository;
 import com.cloudys.requirement.repository.RequirementTestLinkRepository;
@@ -67,8 +63,6 @@ class RequirementIntegrationTest {
     private ProjectServiceClient projectServiceClient;
     @MockBean
     private BaselineServiceClient baselineServiceClient;
-    @MockBean
-    private RequirementAnalysisClient requirementAnalysisClient;
 
     private String token;
 
@@ -108,31 +102,31 @@ class RequirementIntegrationTest {
     }
 
     @Test
-    @DisplayName("requirement import, testcase binding, and baseline assignment work end-to-end")
+    @DisplayName("requirement creation, testcase binding, and baseline assignment work end-to-end")
     void phase4CoreFlowWorks() throws Exception {
-        when(requirementAnalysisClient.exportSessionRequirements("session-1")).thenReturn(new AnalysisImportResponse(
-                List.of(new AnalysisImportResponse.AnalysisRequirementRecord("top-src", "L2", "Top title")),
-                List.of(new AnalysisImportResponse.AnalysisLowLevelRequirementRecord(
-                        "low-src", "top-src", "Top title", "Low title", "service", List.of("ac"), "manual", Map.of("x", "y"))),
-                List.of(new AnalysisImportResponse.AnalysisLowLevelLinkRecord("low-src", "top-src"))
-        ));
-
-        mockMvc.perform(post("/api/v2/requirements/projects/proj-1/requirements/import")
+        MvcResult topResult = mockMvc.perform(post("/api/v2/requirements/projects/proj-1/requirements")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"session_id":"session-1","mapping_mode":"tree"}
+                                {"requirement_type":"top_level","title":"Top title","source_level":"L2"}
                                 """))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.inserted", is(2)))
-                .andExpect(jsonPath("$.stats.top_level_total", is(1)))
-                .andExpect(jsonPath("$.stats.low_level_total", is(1)));
+                .andExpect(jsonPath("$.req_id", notNullValue()))
+                .andReturn();
+        String topReqId = read(topResult).get("req_id").asText();
 
-        String lowLevelReqId = requirementRepository.findByProjectIdAndDeletedFalse("proj-1").stream()
-                .filter(req -> "low_level".equals(req.getRequirementType()))
-                .findFirst()
-                .orElseThrow()
-                .getReqId();
+        MvcResult lowResult = mockMvc.perform(post("/api/v2/requirements/projects/proj-1/requirements")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"requirement_type":"low_level","title":"Low title","source_level":"L4","parent_id":"%s"}
+                                """.formatted(topReqId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.req_id", notNullValue()))
+                .andExpect(jsonPath("$.parent_id", is(topReqId)))
+                .andReturn();
+
+        String lowLevelReqId = read(lowResult).get("req_id").asText();
 
         MvcResult testCaseResult = mockMvc.perform(post("/api/v2/requirements/projects/proj-1/test-cases")
                         .header("Authorization", "Bearer " + token)

@@ -162,7 +162,6 @@ import {
   FolderKanban,
   FileText,
   BarChart3,
-  Sparkles,
   Package,
   Compass,
   LogOut,
@@ -171,11 +170,6 @@ import {
   Users,
   Bug,
   GitBranch,
-  Image,
-  Search,
-  LayoutGrid,
-  Share2,
-  FileCheck,
   FolderOpen,
 } from 'lucide-vue-next';
 
@@ -253,13 +247,7 @@ const navItemsConfig = computed(() => {
       label: "项目管理",
       icon: FolderKanban,
       children: [
-        { key: "requirements-collection", label: "需求采集", icon: Sparkles },
-        { key: "requirements-acquisition", label: "需求获取", icon: Search },
         { key: "requirements", label: "需求列表", icon: FileText },
-        { key: "requirements-manage", label: "需求工作台", icon: LayoutGrid },
-        { key: "requirements-analysis", label: "需求分析", icon: BarChart3 },
-        { key: "requirement-graph", label: "需求图谱", icon: Share2 },
-        { key: "requirements-session", label: "会话需求", icon: FileText },
       ]
     },
     {
@@ -285,13 +273,7 @@ const navItemsConfig = computed(() => {
       label: "项目管理",
       icon: FolderKanban,
       children: [
-        { key: "requirements-collection", label: "需求采集", icon: Sparkles },
-        { key: "requirements-acquisition", label: "需求获取", icon: Search },
         { key: "requirements", label: "需求列表", icon: FileText },
-        { key: "requirements-manage", label: "需求工作台", icon: LayoutGrid },
-        { key: "requirements-analysis", label: "需求分析", icon: BarChart3 },
-        { key: "requirement-graph", label: "需求图谱", icon: Share2 },
-        { key: "requirements-session", label: "会话需求", icon: FileText },
       ]
     },
     {
@@ -415,9 +397,7 @@ const applySidebarWidth = () => {
 watch(() => props.activePage, (newPage) => {
   // 检查是否是 project-management 的子项，如果是则自动展开（不在子项时不自动收缩）
   const projectChildren = [
-    'requirements-collection', 'requirements-acquisition',
-    'requirements', 'requirements-manage', 'requirements-analysis',
-    'requirement-graph', 'requirements-session',
+    'requirements',
   ];
   if (projectChildren.includes(newPage) && !isCollapsed.value) {
     expandedMenus.value['project-management'] = true;
@@ -540,13 +520,7 @@ const getIconColor = (key) => {
     products: "#7c3aed",
     "user-management": "#64748b",
     "project-management": "#c4692f",
-    "requirements-collection": "#8b5cf6",
-    "requirements-acquisition": "#6366f1",
     requirements: "#c4692f",
-    "requirements-manage": "#c4692f",
-    "requirements-session": "#5d6b76",
-    "requirements-analysis": "#c4692f",
-    "requirement-graph": "#7c3aed",
     tools: "#2f8f89",
     traceability: "#2f8f89",
     defects: "#c45b60",

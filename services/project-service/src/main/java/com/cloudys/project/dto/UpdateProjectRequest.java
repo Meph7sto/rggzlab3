@@ -6,6 +6,5 @@ public record UpdateProjectRequest(
         String name,
         String description,
         String status,
-        @JsonAlias("product_id") String productId,
-        @JsonAlias("current_session_id") String currentSessionId
+        @JsonAlias("product_id") String productId
 ) {}

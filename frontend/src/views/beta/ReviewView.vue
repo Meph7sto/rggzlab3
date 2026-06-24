@@ -111,14 +111,6 @@
                   placeholder="例：架构评审会议"
                 />
               </div>
-              <div class="form-group">
-                <label>AI 建议</label>
-                <input
-                  v-model="newMessage.ai_suggestion"
-                  type="text"
-                  placeholder="例：低风险，合规"
-                />
-              </div>
             </div>
             <div class="form-actions">
               <button type="button" class="action-btn ghost sa-button sa-button--secondary" @click="showCreateForm = false">取消</button>
@@ -193,9 +185,6 @@
                   <span>创建：{{ formatTime(msg.created_at) }}</span>
                   <span v-if="msg.pushed_at">推送于：{{ formatTime(msg.pushed_at) }}</span>
                 </div>
-                <p v-if="msg.ai_suggestion" class="message-ai">
-                  AI：{{ msg.ai_suggestion }}
-                </p>
               </div>
               <div class="message-actions">
                 <button
@@ -361,7 +350,6 @@ function createEmptyMessage() {
     content: '',
     source: '',
     priority: 'medium',
-    ai_suggestion: '',
     target_groups: ['project_members'],
   }
 }
@@ -829,11 +817,6 @@ onMounted(() => {
   gap: 12px;
   font-size: 11px;
   color: #9eabb4;
-}
-.message-ai {
-  margin: 6px 0 0;
-  font-size: 12px;
-  color: #2563eb;
 }
 .message-actions {
   display: flex;

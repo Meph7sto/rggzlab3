@@ -51,7 +51,5 @@ class GatewayCorsConfigurationTest {
         assertThat(environment.getProperty("gateway.rate-limit.default.burst-capacity")).isEqualTo("200");
         assertThat(environment.getProperty("gateway.rate-limit.routes.auth-service-auth.replenish-rate")).isEqualTo("10");
         assertThat(environment.getProperty("gateway.rate-limit.routes.auth-service-auth.burst-capacity")).isEqualTo("20");
-        assertThat(environment.getProperty("gateway.rate-limit.routes.inference-service-chat.replenish-rate")).isEqualTo("20");
-        assertThat(environment.getProperty("gateway.rate-limit.routes.inference-service-chat.burst-capacity")).isEqualTo("30");
     }
 }

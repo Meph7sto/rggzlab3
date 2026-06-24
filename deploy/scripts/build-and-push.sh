@@ -26,9 +26,6 @@ SERVICES=(
   "auth-service"
   "project-service"
   "requirement-service"
-  "requirement-analysis-service"
-  "inference-service"
-  "python-sidecar"
 )
 
 # Dockerfile 映射（Dockerfile.<简名>）
@@ -38,9 +35,6 @@ declare -A DOCKERFILE_MAP=(
   ["auth-service"]="Dockerfile.auth"
   ["project-service"]="Dockerfile.project"
   ["requirement-service"]="Dockerfile.requirement"
-  ["requirement-analysis-service"]="Dockerfile.requirement-analysis"
-  ["inference-service"]="Dockerfile.inference"
-  ["python-sidecar"]="Dockerfile.python-sidecar"
 )
 
 cd "${BUILD_DIR}"

@@ -40,22 +40,6 @@
                 </option>
               </select>
             </div>
-            <button
-              type="button"
-              class="session-clear"
-              title="返回需求工作台"
-              @click="gotoRequirementsWorkbench"
-            >
-              返回需求工作台
-            </button>
-            <button
-              type="button"
-              class="session-clear"
-              title="查看会话需求"
-              @click="router.push({ name: 'beta-requirements-session' })"
-            >
-              查看会话需求
-            </button>
           </div>
           <div class="page-actions">
             <input
@@ -946,8 +930,6 @@ const managePriorityMap = ref(new Map());
 const isSyncingStatus = ref(false);
 const projects = ref([]);
 const isLoadingProjects = ref(false);
-const projectSessionId = ref(''); // 项目绑定的 session
-const sessionMismatch = ref(false); // session 与项目不一致
 const isExporting = ref(false); // 导出状态
 const isImporting = ref(false); // 导入状态
 const csvFileInputRef = ref(null); // 导入文件input引用
@@ -1184,29 +1166,6 @@ async function loadProjects() {
   }
 }
 
-async function loadProjectSession() {
-  if (!selectedProjectId.value) {
-    projectSessionId.value = '';
-    sessionMismatch.value = false;
-    return;
-  }
-  try {
-    const proj = await manageApi.getProject(selectedProjectId.value);
-    projectSessionId.value = proj?.current_session_id || '';
-    checkSessionMismatch();
-  } catch (err) {
-    console.warn('加载项目 Session 失败', err);
-  }
-}
-
-function checkSessionMismatch() {
-  if (!selectedProjectId.value || !projectSessionId.value || !sessionId.value) {
-    sessionMismatch.value = false;
-    return;
-  }
-  sessionMismatch.value = sessionId.value !== projectSessionId.value;
-}
-
 // 需求状态定义
 const requirementStatuses = [
   { id: 'draft', name: '待处理', color: 'zinc' },
@@ -1353,10 +1312,6 @@ const activeLevel = ref('all');
 const activeView = ref('tree');
 const hoveredNode = ref(null);
 
-// Session ID (从localStorage获取，与需求分析界面同步)
-const sessionId = ref(localStorage.getItem('lastSessionId') || '');
-const sessionIdDraft = ref(sessionId.value);
-
 function syncProjectFromStorage() {
   const pid = localStorage.getItem('lastProjectId') || '';
   if (pid && pid !== selectedProjectId.value) {
@@ -1382,25 +1337,6 @@ function syncProjectFromLocation() {
   }
 }
 
-// 监听 session-changed 事件（来自需求分析界面）
-function handleSessionChanged(event) {
-  const newSessionId = event.detail?.sessionId;
-  if (newSessionId && newSessionId !== sessionId.value) {
-    sessionId.value = newSessionId;
-    sessionIdDraft.value = newSessionId;
-    loadRequirements();
-  }
-}
-
-// 监听 analysis-completed 事件（分析完成后刷新数据）
-function handleAnalysisCompleted(event) {
-  const eventSessionId = event.detail?.sessionId;
-  if (eventSessionId && eventSessionId === sessionId.value) {
-    // 当前 session 的分析完成，重新加载数据
-    loadRequirements();
-  }
-}
-
 // 监听项目切换
 watch(selectedProjectId, async val => {
   if (val) {
@@ -1416,18 +1352,10 @@ watch(selectedProjectId, async val => {
     } catch (error) {
       console.error('Failed to load project context:', error);
     }
-    await loadProjectSession();
-    // 自动切换到项目 session
-    if (projectSessionId.value && projectSessionId.value !== sessionId.value) {
-      sessionId.value = projectSessionId.value;
-      sessionIdDraft.value = projectSessionId.value;
-    }
     // 切换项目后立刻刷新（确保需求数据/映射与项目一致）
     await loadRequirements();
     focusRequirementFromRoute();
   } else {
-    projectSessionId.value = '';
-    sessionMismatch.value = false;
     selectedRequirement.value = null;
     try {
       await reloadDefects();
@@ -1435,18 +1363,6 @@ watch(selectedProjectId, async val => {
       console.warn('刷新缺陷列表失败', err);
     }
     window.dispatchEvent(new CustomEvent('project-changed', { detail: { projectId: '' } }));
-  }
-});
-
-// 监听 sessionId 变化
-watch(sessionId, newVal => {
-  if (newVal !== sessionIdDraft.value) {
-    sessionIdDraft.value = newVal;
-  }
-  if (newVal && newVal.trim()) {
-    localStorage.setItem('lastSessionId', newVal.trim());
-    checkSessionMismatch();
-    loadRequirements();
   }
 });
 
@@ -1832,20 +1748,6 @@ function handleNodeClick(req) {
 
 function openRequirementDetail(req) {
   selectedRequirement.value = req;
-}
-
-function gotoRequirementsWorkbench() {
-  const req = selectedRequirement.value;
-  const reqId = String(
-    req?.req_id || req?.id || route.query.focus_requirement_id || route.query.requirement_id || ''
-  ).trim();
-  router.push({
-    name: 'beta-requirements',
-    query: {
-      project_id: selectedProjectId.value || String(route.query.project_id || ''),
-      ...(reqId ? { focus_requirement_id: reqId } : {})
-    }
-  });
 }
 
 function focusRequirementFromRoute() {
@@ -2377,9 +2279,6 @@ function buildTreeWithRelations(highReqs, lowReqs, relations) {
 }
 
 onMounted(async () => {
-  // 监听来自需求分析界面的事件
-  window.addEventListener('session-changed', handleSessionChanged);
-  window.addEventListener('analysis-completed', handleAnalysisCompleted);
   window.addEventListener('project-changed', syncProjectFromStorage);
 
   // 初始同步一次，避免刷新后浮窗与页面项目不一致
@@ -2388,18 +2287,6 @@ onMounted(async () => {
 
   // 加载项目列表
   await loadProjects();
-
-  // 如果有项目，尝试从项目获取 session
-  if (selectedProjectId.value) {
-    await loadProjectSession();
-    // 如果当前没有 session 但项目有，使用项目的 session
-    if (!sessionId.value && projectSessionId.value) {
-      sessionId.value = projectSessionId.value;
-      sessionIdDraft.value = projectSessionId.value;
-    } else {
-      checkSessionMismatch();
-    }
-  }
 
   // 初始加载
   try {
@@ -2412,8 +2299,6 @@ onMounted(async () => {
 
 onUnmounted(() => {
   // 清理事件监听
-  window.removeEventListener('session-changed', handleSessionChanged);
-  window.removeEventListener('analysis-completed', handleAnalysisCompleted);
   window.removeEventListener('project-changed', syncProjectFromStorage);
 });
 </script>

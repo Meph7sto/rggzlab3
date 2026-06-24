@@ -18,7 +18,6 @@ import com.cloudys.requirement.dto.BulkUpdateStatusRequest;
 import com.cloudys.requirement.dto.CreateDefectRequest;
 import com.cloudys.requirement.dto.CreateRequirementRequest;
 import com.cloudys.requirement.dto.CreateTestCaseRequest;
-import com.cloudys.requirement.dto.ImportRequirementsRequest;
 import com.cloudys.requirement.dto.MoveRequirementRequest;
 import com.cloudys.requirement.dto.SetRequirementBaselineRequest;
 import com.cloudys.requirement.dto.UpdateDefectRequest;
@@ -58,12 +57,6 @@ public class RequirementController {
                                                                  @RequestParam(defaultValue = "false") boolean tree,
                                                                  @RequestParam(name = "include_deleted", defaultValue = "false") boolean includeDeleted) {
         return ResponseEntity.ok(requirementService.listRequirements(projectId, tree, includeDeleted));
-    }
-
-    @PostMapping("/projects/{projectId}/requirements/import")
-    public ResponseEntity<Map<String, Object>> importRequirements(@PathVariable String projectId,
-                                                                    @Valid @RequestBody ImportRequirementsRequest request) {
-        return ResponseEntity.ok(requirementService.importFromSession(projectId, request));
     }
 
     @GetMapping("/{reqId}")

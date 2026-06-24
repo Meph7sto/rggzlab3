@@ -3,7 +3,6 @@ package com.cloudys.requirement.service;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -17,10 +16,7 @@ import com.cloudys.common.core.exception.ErrorResponse;
 import com.cloudys.requirement.client.AuthServiceClient;
 import com.cloudys.requirement.client.BaselineServiceClient;
 import com.cloudys.requirement.client.ProjectServiceClient;
-import com.cloudys.requirement.client.RequirementAnalysisClient;
-import com.cloudys.requirement.dto.AnalysisImportResponse;
 import com.cloudys.requirement.dto.CreateRequirementRequest;
-import com.cloudys.requirement.dto.ImportRequirementsRequest;
 import com.cloudys.requirement.dto.MoveRequirementRequest;
 import com.cloudys.requirement.dto.UpdateRequirementRequest;
 import com.cloudys.requirement.entity.ManageRequirement;
@@ -41,7 +37,6 @@ public class RequirementService {
             "draft", "under_review", "confirmed", "in_progress", "completed", "archived"
     );
     private static final Set<String> ALLOWED_TYPES = Set.of("top_level", "low_level", "task");
-    private static final Set<String> TOP_LEVEL_SOURCE_LEVELS = Set.of("L1", "L2", "L3");
     private static final Set<String> UNRESOLVED_DEFECT_STATUSES = Set.of("open", "in_progress", "resolved");
     private static final Map<String, Set<String>> STATUS_TRANSITIONS = Map.of(
             "draft", Set.of("draft", "under_review", "confirmed", "in_progress", "archived"),
@@ -58,22 +53,19 @@ public class RequirementService {
     private final AuthServiceClient authServiceClient;
     private final ProjectServiceClient projectServiceClient;
     private final BaselineServiceClient baselineServiceClient;
-    private final RequirementAnalysisClient requirementAnalysisClient;
 
     public RequirementService(ManageRequirementRepository requirementRepository,
                               DefectRepository defectRepository,
                               RequirementTestLinkRepository requirementTestLinkRepository,
                               AuthServiceClient authServiceClient,
                               ProjectServiceClient projectServiceClient,
-                              BaselineServiceClient baselineServiceClient,
-                              RequirementAnalysisClient requirementAnalysisClient) {
+                              BaselineServiceClient baselineServiceClient) {
         this.requirementRepository = requirementRepository;
         this.defectRepository = defectRepository;
         this.requirementTestLinkRepository = requirementTestLinkRepository;
         this.authServiceClient = authServiceClient;
         this.projectServiceClient = projectServiceClient;
         this.baselineServiceClient = baselineServiceClient;
-        this.requirementAnalysisClient = requirementAnalysisClient;
     }
 
     @Transactional
@@ -254,138 +246,6 @@ public class RequirementService {
     }
 
     @Transactional
-    public Map<String, Object> importFromSession(String projectId, ImportRequirementsRequest request) {
-        requireProjectPermission(projectId, PERMISSION_EDIT_REQUIREMENT, true);
-        String mappingMode = request.mappingMode() != null ? request.mappingMode().trim().toLowerCase() : "tree";
-        if (!Set.of("tree", "flat").contains(mappingMode)) {
-            throw new ErrorResponse("mapping_mode 必须是 tree 或 flat", 400);
-        }
-
-        AnalysisImportResponse export = requirementAnalysisClient.exportSessionRequirements(request.sessionId());
-        List<ManageRequirement> existingRows = requirementRepository.findByProjectIdAndDeletedFalse(projectId);
-        Map<String, String> existingBySource = existingRows.stream()
-                .filter(row -> row.getSourceReqId() != null && !row.getSourceReqId().isBlank())
-                .collect(Collectors.toMap(ManageRequirement::getSourceReqId, ManageRequirement::getReqId, (left, right) -> left));
-
-        int insertedL123 = 0;
-        int insertedL4 = 0;
-        int unlinkedL4 = 0;
-        Map<String, Integer> levelCounts = new LinkedHashMap<>();
-
-        for (AnalysisImportResponse.AnalysisRequirementRecord row : export.safeRequirementsL123()) {
-            String level = trimToNull(row.level());
-            if (level == null) {
-                continue;
-            }
-            levelCounts.merge(level, 1, Integer::sum);
-        }
-
-        for (AnalysisImportResponse.AnalysisRequirementRecord row : export.safeRequirementsL123()) {
-            String sourceReqId = trimToNull(row.reqId());
-            if (sourceReqId == null || existingBySource.containsKey(sourceReqId)) {
-                continue;
-            }
-            String type = normalizeType(null, row.level());
-            ManageRequirement req = buildImportedRequirement(
-                    projectId,
-                    type,
-                    trimToValue(row.text(), "导入需求文本不能为空"),
-                    sourceReqId,
-                    row.level(),
-                    null,
-                    Map.of("source", "requirements_l123")
-            );
-            ManageRequirement saved = requirementRepository.save(req);
-            existingBySource.put(sourceReqId, saved.getReqId());
-            insertedL123++;
-        }
-
-        Map<String, List<String>> linkMap = new LinkedHashMap<>();
-        for (AnalysisImportResponse.AnalysisLowLevelLinkRecord link : export.safeLowLevelRequirementLinks()) {
-            String reqId = trimToNull(link.reqId());
-            String topReqId = trimToNull(link.topReqId());
-            if (reqId != null && topReqId != null) {
-                linkMap.computeIfAbsent(reqId, key -> new ArrayList<>()).add(topReqId);
-            }
-        }
-
-        levelCounts.put("L4", export.safeLowLevelRequirements().size());
-        for (AnalysisImportResponse.AnalysisLowLevelRequirementRecord row : export.safeLowLevelRequirements()) {
-            String sourceReqId = trimToNull(row.reqId());
-            if (sourceReqId == null) {
-                continue;
-            }
-            String parentId = resolveImportedParent(mappingMode, row.sourceTopId(), sourceReqId, existingBySource, linkMap);
-            if (!"flat".equals(mappingMode) && parentId == null) {
-                unlinkedL4++;
-            }
-
-            if (existingBySource.containsKey(sourceReqId)) {
-                if (parentId != null) {
-                    ManageRequirement existing = getRequired(existingBySource.get(sourceReqId));
-                    if (existing.getParentId() == null) {
-                        existing.setParentId(parentId);
-                        existing.setUpdatedBy(SecurityUtils.getCurrentUserId());
-                        requirementRepository.save(existing);
-                    }
-                }
-                continue;
-            }
-
-            Map<String, Object> customFields = new LinkedHashMap<>();
-            customFields.put("source", "low_level_requirements");
-            if (row.sourceTopId() != null) {
-                customFields.put("source_top_id", row.sourceTopId());
-            }
-            if (row.sourceTopText() != null) {
-                customFields.put("source_top_text", row.sourceTopText());
-            }
-            if (row.component() != null) {
-                customFields.put("component", row.component());
-            }
-            if (row.acceptanceCriteria() != null) {
-                customFields.put("acceptance_criteria", row.acceptanceCriteria());
-            }
-            if (row.testMethod() != null) {
-                customFields.put("test_method", row.testMethod());
-            }
-            if (row.meta() != null && !row.meta().isEmpty()) {
-                customFields.put("meta", row.meta());
-            }
-
-            ManageRequirement req = buildImportedRequirement(
-                    projectId,
-                    "low_level",
-                    trimToValue(row.text(), "导入 L4 文本不能为空"),
-                    sourceReqId,
-                    "L4",
-                    parentId,
-                    customFields
-            );
-            ManageRequirement saved = requirementRepository.save(req);
-            existingBySource.put(sourceReqId, saved.getReqId());
-            insertedL4++;
-        }
-
-        int topLevelTotal = TOP_LEVEL_SOURCE_LEVELS.stream().mapToInt(level -> levelCounts.getOrDefault(level, 0)).sum();
-        int total = levelCounts.values().stream().mapToInt(Integer::intValue).sum();
-
-        return Map.of(
-                "inserted", insertedL123 + insertedL4,
-                "inserted_l123", insertedL123,
-                "inserted_l4", insertedL4,
-                "total", total,
-                "mapping_mode", mappingMode,
-                "stats", Map.of(
-                        "by_level", levelCounts,
-                        "top_level_total", topLevelTotal,
-                        "low_level_total", levelCounts.getOrDefault("L4", 0),
-                        "unlinked_l4", unlinkedL4
-                )
-        );
-    }
-
-    @Transactional
     public Map<String, Object> setBaseline(String reqId, Long baselineId) {
         ManageRequirement req = getRequired(reqId);
         requireProjectPermission(req.getProjectId(), PERMISSION_EDIT_REQUIREMENT, true);
@@ -452,55 +312,6 @@ public class RequirementService {
         int leftOrder = leftReq.get("order_index") instanceof Number n ? n.intValue() : 0;
         int rightOrder = rightReq.get("order_index") instanceof Number n ? n.intValue() : 0;
         return Integer.compare(leftOrder, rightOrder);
-    }
-
-    private ManageRequirement buildImportedRequirement(String projectId,
-                                                       String type,
-                                                       String title,
-                                                       String sourceReqId,
-                                                       String sourceLevel,
-                                                       String parentId,
-                                                       Map<String, Object> customFields) {
-        ManageRequirement req = new ManageRequirement();
-        req.setReqId("req-" + UUID.randomUUID());
-        req.setProjectId(projectId);
-        req.setRequirementType(type);
-        req.setStatus("draft");
-        req.setTitle(title);
-        req.setDescription("");
-        req.setTags(JsonSupport.toJson(List.of()));
-        req.setParentId(parentId);
-        req.setOrderIndex(0);
-        req.setSourceReqId(sourceReqId);
-        req.setSourceLevel(sourceLevel);
-        req.setCustomFields(JsonSupport.toJson(customFields));
-        req.setCreatedBy(SecurityUtils.getCurrentUserId());
-        req.setUpdatedBy(SecurityUtils.getCurrentUserId());
-        return req;
-    }
-
-    private String resolveImportedParent(String mappingMode,
-                                         String sourceTopId,
-                                         String lowLevelReqId,
-                                         Map<String, String> existingBySource,
-                                         Map<String, List<String>> linkMap) {
-        if ("flat".equals(mappingMode)) {
-            return null;
-        }
-        LinkedHashSet<String> candidateIds = new LinkedHashSet<>();
-        if (linkMap.containsKey(lowLevelReqId)) {
-            candidateIds.addAll(linkMap.get(lowLevelReqId));
-        }
-        if (sourceTopId != null) {
-            candidateIds.add(sourceTopId);
-        }
-        for (String topId : candidateIds) {
-            String parentId = existingBySource.get(topId);
-            if (parentId != null) {
-                return parentId;
-            }
-        }
-        return null;
     }
 
     private void validateBaseline(String projectId, Long baselineId) {
