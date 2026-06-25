@@ -1,0 +1,39 @@
+dataSources:
+  db1:
+    dataSourceClassName: com.zaxxer.hikari.HikariDataSource
+    driverClassName: com.mysql.cj.jdbc.Driver
+    jdbcUrl: jdbc:mysql://127.0.0.1:3306/db1?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: root
+    password: 123456
+  db2:
+    dataSourceClassName: com.zaxxer.hikari.HikariDataSource
+    driverClassName: com.mysql.cj.jdbc.Driver
+    jdbcUrl: jdbc:mysql://127.0.0.1:3306/db2?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: root
+    password: 123456
+  db3:
+    dataSourceClassName: com.zaxxer.hikari.HikariDataSource
+    driverClassName: com.mysql.cj.jdbc.Driver
+    jdbcUrl: jdbc:mysql://127.0.0.1:3306/db3?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: root
+    password: 123456
+
+rules:
+  - !SHARDING
+    tables:
+      users:
+        actualDataNodes: db1.users
+      item:
+        actualDataNodes: db${2..3}.item
+        databaseStrategy:
+          standard:
+            shardingColumn: id
+            shardingAlgorithmName: item-inline
+    shardingAlgorithms:
+      item-inline:
+        type: INLINE
+        props:
+          algorithm-expression: db${id % 2 + 2}
+
+props:
+  sql-show: true

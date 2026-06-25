@@ -1,1 +1,10 @@
+/.gitattributes text eol=lf
 *.sh text eol=lf
+*.conf text eol=lf
+*.java text eol=lf
+*.md text eol=lf
+*.sql text eol=lf
+*.xml text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+deploy/lab2/nginx/proxy_params text eol=lf
