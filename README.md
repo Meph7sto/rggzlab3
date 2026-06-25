@@ -60,7 +60,7 @@ mvn clean compile -DskipTests
 - Sharding-JDBC 分库分表示例：`experiments/lab2-sharding-jdbc/`
 - 三虚拟机测试说明：`docs/实验三基于实验二的实施说明.md`
 
-当前分支是低性能 baseline，对比说明见 `docs/性能测试Baseline分支说明.md`。
+当前实验三采用分层优化分支，对比说明见 `docs/实验三分层优化分支说明.md`。
 
 压测入口建议使用 master 节点 Nginx 地址：
 
