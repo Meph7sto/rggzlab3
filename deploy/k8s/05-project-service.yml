@@ -25,7 +25,7 @@ metadata:
   name: project-service
   namespace: cloudys
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: project-service
