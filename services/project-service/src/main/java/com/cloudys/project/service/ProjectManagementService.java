@@ -31,15 +31,18 @@ public class ProjectManagementService {
     private final MilestoneRepository milestoneRepository;
     private final BranchRepository branchRepository;
     private final AuditLogService auditLogService;
+    private final RedisCacheService cacheService;
 
     public ProjectManagementService(ProjectRepository projectRepository,
                                     MilestoneRepository milestoneRepository,
                                     BranchRepository branchRepository,
-                                    AuditLogService auditLogService) {
+                                    AuditLogService auditLogService,
+                                    RedisCacheService cacheService) {
         this.projectRepository = projectRepository;
         this.milestoneRepository = milestoneRepository;
         this.branchRepository = branchRepository;
         this.auditLogService = auditLogService;
+        this.cacheService = cacheService;
     }
 
     @Transactional
@@ -57,19 +60,20 @@ public class ProjectManagementService {
         Project saved = projectRepository.save(project);
         auditLogService.record(saved.getProjectId(), saved.getProductId(), "project.create", "project", saved.getProjectId(),
                 Map.of("description", "创建项目 " + saved.getName(), "name", saved.getName()));
+        evictProjectCaches();
         return toMap(saved);
     }
 
     @Transactional(readOnly = true)
     public Map<String, Object> list() {
-        return Map.of("projects", projectRepository.findByStatus("active").stream()
+        return cacheService.getOrLoad("projects:active", () -> Map.of("projects", projectRepository.findByStatus("active").stream()
                 .map(this::toMap)
-                .toList());
+                .toList()));
     }
 
     @Transactional(readOnly = true)
     public Map<String, Object> get(String projectId) {
-        return toMap(getProject(projectId));
+        return cacheService.getOrLoad("project:detail:" + projectId, () -> toMap(getProject(projectId)));
     }
 
     @Transactional
@@ -92,6 +96,7 @@ public class ProjectManagementService {
         Project saved = projectRepository.save(project);
         auditLogService.record(saved.getProjectId(), saved.getProductId(), "project.update", "project", saved.getProjectId(),
                 Map.of("description", "更新项目 " + saved.getName(), "name", saved.getName()));
+        evictProjectCaches();
         return toMap(saved);
     }
 
@@ -102,6 +107,7 @@ public class ProjectManagementService {
         projectRepository.save(project);
         auditLogService.record(project.getProjectId(), project.getProductId(), "project.archive", "project", project.getProjectId(),
                 Map.of("description", "归档项目 " + project.getName(), "name", project.getName()));
+        evictProjectCaches();
         return Map.of("message", "项目已归档");
     }
 
@@ -115,6 +121,7 @@ public class ProjectManagementService {
         detail.put("product_id", productId);
         auditLogService.record(saved.getProjectId(), saved.getProductId(), "project.bind_product", "project", saved.getProjectId(),
                 detail);
+        evictProjectCaches();
         return toMap(saved);
     }
 
@@ -141,15 +148,18 @@ public class ProjectManagementService {
         Milestone saved = milestoneRepository.save(milestone);
         auditLogService.record(projectId, getProject(projectId).getProductId(), "milestone.create", "milestone", saved.getMilestoneId(),
                 Map.of("description", "创建里程碑 " + saved.getName(), "name", saved.getName()));
+        cacheService.evictPrefixes("project:milestones:", "product:");
         return toMap(saved);
     }
 
     @Transactional(readOnly = true)
     public Map<String, Object> listMilestones(String projectId) {
-        getProject(projectId);
-        return Map.of("milestones", milestoneRepository.findDashboardRowsByProjectId(projectId).stream()
-                .map(this::toMap)
-                .toList());
+        return cacheService.getOrLoad("project:milestones:" + projectId, () -> {
+            getProject(projectId);
+            return Map.of("milestones", milestoneRepository.findDashboardRowsByProjectId(projectId).stream()
+                    .map(this::toMap)
+                    .toList());
+        });
     }
 
     @Transactional(readOnly = true)
@@ -165,6 +175,7 @@ public class ProjectManagementService {
         Milestone saved = milestoneRepository.save(milestone);
         auditLogService.record(saved.getProjectId(), getProject(saved.getProjectId()).getProductId(), "milestone.baseline", "milestone",
                 saved.getMilestoneId(), Map.of("description", "标记基线 " + saved.getName(), "name", saved.getName()));
+        cacheService.evictPrefixes("project:milestones:", "product:");
         return toMap(saved);
     }
 
@@ -182,15 +193,18 @@ public class ProjectManagementService {
         Branch saved = branchRepository.save(branch);
         auditLogService.record(projectId, getProject(projectId).getProductId(), "branch.create", "branch", saved.getBranchId(),
                 Map.of("description", "创建分支 " + saved.getName(), "name", saved.getName()));
+        cacheService.evictPrefixes("project:branches:");
         return toMap(saved);
     }
 
     @Transactional(readOnly = true)
     public Map<String, Object> listBranches(String projectId) {
-        getProject(projectId);
-        return Map.of("branches", branchRepository.findByProjectIdOrderByCreatedAtDesc(projectId).stream()
-                .map(this::toMap)
-                .toList());
+        return cacheService.getOrLoad("project:branches:" + projectId, () -> {
+            getProject(projectId);
+            return Map.of("branches", branchRepository.findByProjectIdOrderByCreatedAtDesc(projectId).stream()
+                    .map(this::toMap)
+                    .toList());
+        });
     }
 
     Project getProject(String projectId) {
@@ -277,5 +291,9 @@ public class ProjectManagementService {
 
     private static String stringValue(Object value) {
         return value != null ? String.valueOf(value) : null;
+    }
+
+    private void evictProjectCaches() {
+        cacheService.evictPrefixes("projects:", "project:", "product:");
     }
 }

@@ -17,6 +17,15 @@ spring:
     show-sql: false
     hibernate:
       ddl-auto: none
+cloudys:
+  cache:
+    redis:
+      enabled: ${REDIS_CACHE_ENABLED:true}
+      host: ${REDIS_HOST:redis-cache.cloudys.svc.cluster.local}
+      port: ${REDIS_PORT:6379}
+      timeout-ms: ${REDIS_TIMEOUT_MS:2000}
+      ttl-seconds: ${CACHE_TTL_SECONDS:60}
+      key-prefix: project-service
 eureka:
   client:
     service-url:

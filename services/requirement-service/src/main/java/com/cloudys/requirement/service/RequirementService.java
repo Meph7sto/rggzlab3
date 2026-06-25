@@ -53,19 +53,22 @@ public class RequirementService {
     private final AuthServiceClient authServiceClient;
     private final ProjectServiceClient projectServiceClient;
     private final BaselineServiceClient baselineServiceClient;
+    private final RequirementReadCacheService requirementReadCacheService;
 
     public RequirementService(ManageRequirementRepository requirementRepository,
                               DefectRepository defectRepository,
                               RequirementTestLinkRepository requirementTestLinkRepository,
                               AuthServiceClient authServiceClient,
                               ProjectServiceClient projectServiceClient,
-                              BaselineServiceClient baselineServiceClient) {
+                              BaselineServiceClient baselineServiceClient,
+                              RequirementReadCacheService requirementReadCacheService) {
         this.requirementRepository = requirementRepository;
         this.defectRepository = defectRepository;
         this.requirementTestLinkRepository = requirementTestLinkRepository;
         this.authServiceClient = authServiceClient;
         this.projectServiceClient = projectServiceClient;
         this.baselineServiceClient = baselineServiceClient;
+        this.requirementReadCacheService = requirementReadCacheService;
     }
 
     @Transactional
@@ -100,20 +103,15 @@ public class RequirementService {
         req.setCreatedBy(SecurityUtils.getCurrentUserId());
         req.setUpdatedBy(SecurityUtils.getCurrentUserId());
 
-        return toMap(requirementRepository.save(req));
+        Map<String, Object> created = toMap(requirementRepository.save(req));
+        requirementReadCacheService.evictAll();
+        return created;
     }
 
     @Transactional(readOnly = true)
     public Map<String, Object> listRequirements(String projectId, boolean tree, boolean includeDeleted) {
         requireProjectPermission(projectId, PERMISSION_VIEW_REQUIREMENT, false);
-        List<ManageRequirement> requirements = includeDeleted
-                ? requirementRepository.findByProjectIdOrderByOrderIndexAscCreatedAtDesc(projectId)
-                : requirementRepository.findByProjectIdAndDeletedFalseOrderByOrderIndexAscCreatedAtDesc(projectId);
-
-        if (tree) {
-            return Map.of("requirements", buildTree(requirements));
-        }
-        return Map.of("requirements", requirements.stream().map(this::toMap).toList());
+        return requirementReadCacheService.listRequirements(projectId, tree, includeDeleted);
     }
 
     @Transactional(readOnly = true)
@@ -160,7 +158,9 @@ public class RequirementService {
         }
 
         req.setUpdatedBy(SecurityUtils.getCurrentUserId());
-        return toMap(requirementRepository.save(req));
+        Map<String, Object> updated = toMap(requirementRepository.save(req));
+        requirementReadCacheService.evictAll();
+        return updated;
     }
 
     @Transactional
@@ -197,6 +197,7 @@ public class RequirementService {
         }
 
         requirementRepository.saveAll(toUpdate);
+        requirementReadCacheService.evictAll();
         return Map.of("updated", toUpdate.size(), "skipped", skipped);
     }
 
@@ -220,6 +221,7 @@ public class RequirementService {
         req.setOrderIndex(request.orderIndex() != null ? request.orderIndex() : 0);
         req.setUpdatedBy(SecurityUtils.getCurrentUserId());
         requirementRepository.save(req);
+        requirementReadCacheService.evictAll();
         return Map.of("message", "需求已移动");
     }
 
@@ -242,6 +244,7 @@ public class RequirementService {
             r.setUpdatedBy(SecurityUtils.getCurrentUserId());
         });
         requirementRepository.saveAll(toDelete);
+        requirementReadCacheService.evictAll();
         return Map.of("deleted", toDelete.size());
     }
 
@@ -254,7 +257,9 @@ public class RequirementService {
         }
         req.setBaselineId(baselineId);
         req.setUpdatedBy(SecurityUtils.getCurrentUserId());
-        return toMap(requirementRepository.save(req));
+        Map<String, Object> updated = toMap(requirementRepository.save(req));
+        requirementReadCacheService.evictAll();
+        return updated;
     }
 
     @Transactional(readOnly = true)

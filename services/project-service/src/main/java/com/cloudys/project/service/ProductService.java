@@ -37,6 +37,7 @@ public class ProductService {
     private final RequirementServiceClient requirementServiceClient;
     private final PermissionServiceClient permissionServiceClient;
     private final AuditLogService auditLogService;
+    private final RedisCacheService cacheService;
 
     public ProductService(ProductRepository productRepository,
                           ProjectRepository projectRepository,
@@ -44,7 +45,8 @@ public class ProductService {
                           ProjectManagementService projectService,
                           RequirementServiceClient requirementServiceClient,
                           PermissionServiceClient permissionServiceClient,
-                          AuditLogService auditLogService) {
+                          AuditLogService auditLogService,
+                          RedisCacheService cacheService) {
         this.productRepository = productRepository;
         this.projectRepository = projectRepository;
         this.milestoneRepository = milestoneRepository;
@@ -52,6 +54,7 @@ public class ProductService {
         this.requirementServiceClient = requirementServiceClient;
         this.permissionServiceClient = permissionServiceClient;
         this.auditLogService = auditLogService;
+        this.cacheService = cacheService;
     }
 
     @Transactional
@@ -71,20 +74,23 @@ public class ProductService {
         Product saved = productRepository.save(product);
         auditLogService.record(null, saved.getProductId(), "product.create", "product", saved.getProductId(),
                 Map.of("description", "创建产品 " + saved.getName(), "name", saved.getName()));
+        evictProductCaches();
         return toMap(saved);
     }
 
     @Transactional(readOnly = true)
     public Map<String, Object> list(boolean includeArchived) {
-        List<Product> products = includeArchived
-                ? productRepository.findAll()
-                : productRepository.findByStatus("active");
-        return Map.of("products", products.stream().map(this::toMap).toList());
+        return cacheService.getOrLoad("products:" + includeArchived, () -> {
+            List<Product> products = includeArchived
+                    ? productRepository.findAll()
+                    : productRepository.findByStatus("active");
+            return Map.of("products", products.stream().map(this::toMap).toList());
+        });
     }
 
     @Transactional(readOnly = true)
     public Map<String, Object> get(String productId) {
-        return toMap(getProduct(productId));
+        return cacheService.getOrLoad("product:detail:" + productId, () -> toMap(getProduct(productId)));
     }
 
     @Transactional
@@ -109,6 +115,7 @@ public class ProductService {
         Product saved = productRepository.save(product);
         auditLogService.record(null, saved.getProductId(), "product.update", "product", saved.getProductId(),
                 Map.of("description", "更新产品 " + saved.getName(), "name", saved.getName()));
+        evictProductCaches();
         return toMap(saved);
     }
 
@@ -119,21 +126,26 @@ public class ProductService {
         productRepository.save(product);
         auditLogService.record(null, product.getProductId(), "product.archive", "product", product.getProductId(),
                 Map.of("description", "归档产品 " + product.getName(), "name", product.getName()));
+        evictProductCaches();
         return Map.of("message", "产品已归档");
     }
 
     @Transactional(readOnly = true)
     public Map<String, Object> listProjects(String productId) {
-        getProduct(productId);
-        return Map.of("projects", projectRepository.findByProductId(productId).stream()
-                .map(projectService::toMap)
-                .toList());
+        return cacheService.getOrLoad("product:projects:" + productId, () -> {
+            getProduct(productId);
+            return Map.of("projects", projectRepository.findByProductId(productId).stream()
+                    .map(projectService::toMap)
+                    .toList());
+        });
     }
 
     @Transactional
     public Map<String, Object> createProjectUnderProduct(String productId, CreateProjectRequest request) {
         getProduct(productId);
-        return projectService.create(request, productId);
+        Map<String, Object> created = projectService.create(request, productId);
+        evictProductCaches();
+        return created;
     }
 
     @Transactional
@@ -142,28 +154,32 @@ public class ProductService {
         if (productId != null) {
             getProduct(productId);
         }
-        return projectService.bindProduct(projectId, productId);
+        Map<String, Object> updated = projectService.bindProduct(projectId, productId);
+        evictProductCaches();
+        return updated;
     }
 
     @Transactional(readOnly = true)
     public Map<String, Object> getOverview(String productId) {
-        Product product = getProduct(productId);
-        List<Project> projects = projectRepository.findByProductId(productId);
-        List<Map<String, Object>> requirements = listRequirementRows(productId, false);
-        List<Milestone> milestones = listMilestoneEntities(productId);
-        long baselineCount = milestones.stream().filter(m -> Boolean.TRUE.equals(m.getIsBaseline())).count();
+        return cacheService.getOrLoad("product:overview:" + productId, () -> {
+            Product product = getProduct(productId);
+            List<Project> projects = projectRepository.findByProductId(productId);
+            List<Map<String, Object>> requirements = listRequirementRows(productId, false);
+            List<Milestone> milestones = listMilestoneEntities(productId);
+            long baselineCount = milestones.stream().filter(m -> Boolean.TRUE.equals(m.getIsBaseline())).count();
 
-        return Map.of(
-                "product_id", product.getProductId(),
-                "stats", Map.of(
-                        "projects", Map.of("total", projects.size()),
-                        "requirements", Map.of("total", requirements.size()),
-                        "milestones", Map.of(
-                                "total", milestones.size(),
-                                "baselines", baselineCount
+            return Map.of(
+                    "product_id", product.getProductId(),
+                    "stats", Map.of(
+                            "projects", Map.of("total", projects.size()),
+                            "requirements", Map.of("total", requirements.size()),
+                            "milestones", Map.of(
+                                    "total", milestones.size(),
+                                    "baselines", baselineCount
+                            )
                         )
-                )
-        );
+            );
+        });
     }
 
     @Transactional(readOnly = true)
@@ -266,5 +282,9 @@ public class ProductService {
 
     private static String defaultText(String value) {
         return value != null ? value : "";
+    }
+
+    private void evictProductCaches() {
+        cacheService.evictPrefixes("products:", "product:");
     }
 }

@@ -58,6 +58,12 @@ spec:
                 secretKeyRef:
                   name: jwt-secret
                   key: JWT_SECRET_KEY
+            - name: REDIS_HOST
+              value: redis-cache.cloudys.svc.cluster.local
+            - name: REDIS_PORT
+              value: "6379"
+            - name: CACHE_TTL_SECONDS
+              value: "60"
           readinessProbe:
             httpGet:
               path: /actuator/health/readiness

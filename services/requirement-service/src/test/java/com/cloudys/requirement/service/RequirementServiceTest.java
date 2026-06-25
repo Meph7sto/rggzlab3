@@ -42,6 +42,8 @@ class RequirementServiceTest {
     private ProjectServiceClient projectServiceClient;
     @Mock
     private BaselineServiceClient baselineServiceClient;
+    @Mock
+    private RequirementReadCacheService requirementReadCacheService;
 
     @InjectMocks
     private RequirementService requirementService;
