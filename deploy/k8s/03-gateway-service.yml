@@ -26,7 +26,7 @@ metadata:
   name: gateway-service
   namespace: cloudys
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: gateway-service
@@ -35,18 +35,6 @@ spec:
       labels:
         app: gateway-service
     spec:
-      affinity:
-        podAntiAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - weight: 100
-              podAffinityTerm:
-                labelSelector:
-                  matchExpressions:
-                    - key: app
-                      operator: In
-                      values:
-                        - gateway-service
-                topologyKey: kubernetes.io/hostname
       containers:
         - name: gateway-service
           image: ${REGISTRY}/gateway-service:${TAG}

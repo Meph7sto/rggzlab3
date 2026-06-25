@@ -1,5 +1,5 @@
 # ================================
-# Project Service — Deployment + Service（2 副本用于负载均衡演示）
+# Project Service — Deployment + Service
 # ================================
 ---
 apiVersion: v1
@@ -25,7 +25,7 @@ metadata:
   name: project-service
   namespace: cloudys
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: project-service

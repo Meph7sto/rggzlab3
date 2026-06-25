@@ -25,7 +25,7 @@ metadata:
   name: requirement-service
   namespace: cloudys
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: requirement-service
