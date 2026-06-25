@@ -1,8 +1,7 @@
 {
   "baseUrl": "http://localhost:25698",
-  "testUser": "admin_test",
-  "testPassword": "AdminTest123!",
-  "testDisplayName": "Load Test Admin",
+  "testUser": "admin",
+  "testPassword": "admin",
   "thresholds": {
     "http_req_duration_p95": 3000,
     "error_rate": 0.1,
@@ -24,7 +23,7 @@
     }
   },
   "output": {
-    "json": "results.json",
-    "html": "results.html"
+    "json": "results-<test-type>.json",
+    "summary": "summary-<test-type>.json"
   }
 }

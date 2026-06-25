@@ -34,20 +34,17 @@ class FullLinkInterServiceFeignTest extends FullLinkBaseTest {
 
     private String authToken;
     private String projectId;
+    private String runId;
+    private String adminUsername;
 
     @BeforeEach
     void setUp() {
-        // Register admin and create a project
-        Map<String, Object> adminBody = Map.of(
-                "username", "feign_admin",
-                "password", "FeignAdmin123!",
-                "display_name", "Feign Admin",
-                "role", "super_admin"
-        );
-        restTemplate.postForEntity(authUrl("/register"), adminBody, Map.class);
+        runId = uniqueSuffix();
+        adminUsername = "feign_admin_" + runId;
+        registerApprovedUser(adminUsername, "FeignAdmin123!", "Feign Admin", "super_admin");
 
         Map<String, Object> loginBody = Map.of(
-                "username", "feign_admin",
+                "username", adminUsername,
                 "password", "FeignAdmin123!"
         );
         ResponseEntity<Map> loginResp = restTemplate.postForEntity(
@@ -58,13 +55,13 @@ class FullLinkInterServiceFeignTest extends FullLinkBaseTest {
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(authToken);
 
-        Map<String, Object> prodBody = Map.of("name", "Feign Test Product", "description", "test");
+        Map<String, Object> prodBody = Map.of("name", "Feign Test Product " + runId, "description", "test");
         ResponseEntity<Map> prodResp = restTemplate.exchange(
                 productUrl("/products"), HttpMethod.POST,
                 new HttpEntity<>(prodBody, headers), Map.class);
         String pid = (String) prodResp.getBody().get("product_id");
 
-        Map<String, Object> projBody = Map.of("name", "Feign Test Project", "description", "test",
+        Map<String, Object> projBody = Map.of("name", "Feign Test Project " + runId, "description", "test",
                 "product_id", pid);
         ResponseEntity<Map> projResp = restTemplate.exchange(
                 manageUrl("/projects"), HttpMethod.POST,
@@ -76,15 +73,9 @@ class FullLinkInterServiceFeignTest extends FullLinkBaseTest {
     @DisplayName("should create member via permission endpoint and verify in database")
     void shouldAddProjectMember() {
         // First register another user
-        Map<String, Object> memberBody = Map.of(
-                "username", "feign_member",
-                "password", "FeignMember123!",
-                "display_name", "Feign Member",
-                "role", "member"
-        );
-        ResponseEntity<Map> memberResp = restTemplate.postForEntity(
-                authUrl("/register"), memberBody, Map.class);
-        String memberId = (String) memberResp.getBody().get("user_id");
+        Map<String, Object> member = registerApprovedUser(
+                "feign_member_" + runId, "FeignMember123!", "Feign Member", "member");
+        String memberId = (String) member.get("user_id");
 
         // Add member to project via permission endpoint
         HttpHeaders headers = new HttpHeaders();
@@ -130,9 +121,9 @@ class FullLinkInterServiceFeignTest extends FullLinkBaseTest {
     @DisplayName("should verify auth-service database is consistent with API responses")
     void shouldHaveConsistentDataBetweenApiAndDatabase() {
         // Verify that the admin user exists in the database
-        var adminUser = authUserRepository.findByUsername("feign_admin");
+        var adminUser = authUserRepository.findByUsername(adminUsername);
         assertThat(adminUser).isPresent();
-        assertThat(adminUser.get().getUsername()).isEqualTo("feign_admin");
+        assertThat(adminUser.get().getUsername()).isEqualTo(adminUsername);
 
         // Verify the project exists in both API and DB
         HttpHeaders headers = new HttpHeaders();

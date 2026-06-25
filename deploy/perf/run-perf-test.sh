@@ -20,6 +20,8 @@ TEST_TYPE="${TEST_TYPE:-smoke}"
 
 K6_SCRIPT="$SCRIPT_DIR/k6-load-test.js"
 RESULTS_DIR="$PROJECT_DIR/target/perf-results"
+RESULTS_JSON="$RESULTS_DIR/results-$TEST_TYPE.json"
+SUMMARY_JSON="$RESULTS_DIR/summary-$TEST_TYPE.json"
 mkdir -p "$RESULTS_DIR"
 
 echo "==========================================="
@@ -28,16 +30,8 @@ echo "Base URL: $BASE_URL"
 echo "Test Type: $TEST_TYPE"
 echo "==========================================="
 
-# Map test type to k6 options
 case "$TEST_TYPE" in
-    smoke)
-        STAGES="--stage 10s:0 --stage 10s:5 --stage 20s:5 --stage 5s:0"
-        ;;
-    load)
-        STAGES="--stage 30s:0 --stage 30s:20 --stage 60s:20 --stage 30s:0"
-        ;;
-    stress)
-        STAGES="--stage 60s:0 --stage 60s:50 --stage 120s:50 --stage 60s:0"
+    smoke|load|stress)
         ;;
     *)
         echo "Unknown test type: $TEST_TYPE. Use smoke, load, or stress."
@@ -61,8 +55,9 @@ echo ""
 
 k6 run \
     --env BASE_URL="$BASE_URL" \
-    --out json="$RESULTS_DIR/results.json" \
-    --summary-export="$RESULTS_DIR/summary.json" \
+    --env TEST_TYPE="$TEST_TYPE" \
+    --out json="$RESULTS_JSON" \
+    --summary-export="$SUMMARY_JSON" \
     "$K6_SCRIPT"
 
 EXIT_CODE=$?
@@ -70,8 +65,8 @@ EXIT_CODE=$?
 echo ""
 echo "==========================================="
 echo "Test completed with exit code: $EXIT_CODE"
-echo "Summary: $RESULTS_DIR/summary.json"
-echo "Raw data: $RESULTS_DIR/results.json"
+echo "Summary: $SUMMARY_JSON"
+echo "Raw data: $RESULTS_JSON"
 echo "==========================================="
 
 exit $EXIT_CODE

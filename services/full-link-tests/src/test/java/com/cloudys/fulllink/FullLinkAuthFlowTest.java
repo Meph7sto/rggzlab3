@@ -28,14 +28,17 @@ class FullLinkAuthFlowTest extends FullLinkBaseTest {
 
     private static String authToken;
     private static String registeredUserId;
+    private static final String USERNAME = "fl_user_" + uniqueSuffix();
+    private static final String INITIAL_PASSWORD = "TestPass123!";
+    private static final String UPDATED_PASSWORD = "NewAdminPass456!";
 
     @Test
     @Order(1)
     @DisplayName("Step 1: Register a new user")
     void shouldRegisterNewUser() {
         Map<String, Object> body = Map.of(
-                "username", "fulllink_test_user",
-                "password", "TestPass123!",
+                "username", USERNAME,
+                "password", INITIAL_PASSWORD,
                 "display_name", "Full Link Test User"
         );
 
@@ -45,7 +48,7 @@ class FullLinkAuthFlowTest extends FullLinkBaseTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().get("user_id")).isNotNull();
-        assertThat(response.getBody().get("username")).isEqualTo("fulllink_test_user");
+        assertThat(response.getBody().get("username")).isEqualTo(USERNAME);
         assertThat(response.getBody().get("registration_status")).isEqualTo("pending");
 
         registeredUserId = (String) response.getBody().get("user_id");
@@ -55,25 +58,12 @@ class FullLinkAuthFlowTest extends FullLinkBaseTest {
     @Order(2)
     @DisplayName("Step 2: Login and receive JWT token")
     void shouldLoginAndReceiveToken() {
-        // Admin needs to approve the user first — use admin login
-        // For test purposes, the first user is super_admin
-        // Actually, we test with whatever is available.
-        // Since this is a fresh DB, register creates pending user.
-        // We need to test login. Let's use a direct approach:
-        // Register another user as admin, or directly test failed login first
-
-        // Register a second user as admin (role=super_admin bypasses approval)
-        Map<String, Object> adminBody = Map.of(
-                "username", "admin_user",
-                "password", "AdminPass123!",
-                "display_name", "Admin User",
-                "role", "super_admin"
-        );
-        restTemplate.postForEntity(authUrl("/register"), adminBody, Map.class);
+        registrationService.approveRegistration(
+                registeredUserId, "super_admin", null, "full-link-test");
 
         Map<String, Object> loginBody = Map.of(
-                "username", "admin_user",
-                "password", "AdminPass123!"
+                "username", USERNAME,
+                "password", INITIAL_PASSWORD
         );
 
         ResponseEntity<Map> response = restTemplate.postForEntity(
@@ -109,7 +99,7 @@ class FullLinkAuthFlowTest extends FullLinkBaseTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().get("user_id")).isEqualTo(registeredUserId);
-        assertThat(response.getBody().get("username")).isEqualTo("admin_user");
+        assertThat(response.getBody().get("username")).isEqualTo(USERNAME);
     }
 
     @Test
@@ -128,8 +118,8 @@ class FullLinkAuthFlowTest extends FullLinkBaseTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().get("user_id")).isEqualTo(registeredUserId);
-        assertThat(response.getBody().get("username")).isEqualTo("admin_user");
-        assertThat(response.getBody().get("display_name")).isEqualTo("Admin User");
+        assertThat(response.getBody().get("username")).isEqualTo(USERNAME);
+        assertThat(response.getBody().get("display_name")).isEqualTo("Full Link Test User");
         assertThat(response.getBody().get("role")).isIn("super_admin", "admin");
     }
 
@@ -161,8 +151,8 @@ class FullLinkAuthFlowTest extends FullLinkBaseTest {
     @DisplayName("Step 6: Change password successfully")
     void shouldChangePassword() {
         Map<String, Object> changePwdBody = Map.of(
-                "old_password", "AdminPass123!",
-                "new_password", "NewAdminPass456!"
+                "old_password", INITIAL_PASSWORD,
+                "new_password", UPDATED_PASSWORD
         );
 
         HttpHeaders headers = new HttpHeaders();
@@ -170,7 +160,7 @@ class FullLinkAuthFlowTest extends FullLinkBaseTest {
 
         ResponseEntity<Map> response = restTemplate.exchange(
                 authUrl("/profile/change-password"),
-                HttpMethod.PUT,
+                HttpMethod.POST,
                 new HttpEntity<>(changePwdBody, headers),
                 Map.class);
 
@@ -179,8 +169,8 @@ class FullLinkAuthFlowTest extends FullLinkBaseTest {
 
         // Verify we can login with new password
         Map<String, Object> loginBody = Map.of(
-                "username", "admin_user",
-                "password", "NewAdminPass456!"
+                "username", USERNAME,
+                "password", UPDATED_PASSWORD
         );
         ResponseEntity<Map> loginResponse = restTemplate.postForEntity(
                 authUrl("/login"), loginBody, Map.class);

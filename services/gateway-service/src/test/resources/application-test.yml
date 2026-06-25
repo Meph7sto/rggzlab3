@@ -36,6 +36,10 @@ spring:
           uri: http://localhost:19999
           predicates:
             - Path=/api/v2/ratelimit-test/**
+        - id: ratelimit-refill-test
+          uri: http://localhost:19999
+          predicates:
+            - Path=/api/v2/ratelimit-refill-test/**
       default-filters:
         - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
         - name: RequestRateLimiter

@@ -1,11 +1,17 @@
 package com.cloudys.fulllink;
 
-import org.junit.jupiter.api.BeforeAll;
+import java.util.Map;
+import java.util.UUID;
+
+import com.cloudys.auth.service.RegistrationService;
+
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -24,7 +30,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT
 )
 @ActiveProfiles("test")
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 public abstract class FullLinkBaseTest {
 
     @Container
@@ -38,19 +44,14 @@ public abstract class FullLinkBaseTest {
 
     protected final TestRestTemplate restTemplate = new TestRestTemplate();
 
+    @Autowired
+    protected RegistrationService registrationService;
+
     @DynamicPropertySource
     static void configureProperties(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
-    }
-
-    @BeforeAll
-    static void setUpBase() {
-        // Ensure container is running (may be shared across test classes)
-        if (!POSTGRES.isRunning()) {
-            POSTGRES.start();
-        }
     }
 
     protected String baseUrl() {
@@ -75,6 +76,26 @@ public abstract class FullLinkBaseTest {
 
     protected String requirementsUrl(String path) {
         return baseUrl() + "/api/v2/requirements" + path;
+    }
+
+    protected static String uniqueSuffix() {
+        return UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+    }
+
+    protected Map<String, Object> registerApprovedUser(String username, String password,
+                                                       String displayName, String role) {
+        Map<String, Object> body = Map.of(
+                "username", username,
+                "password", password,
+                "display_name", displayName
+        );
+        ResponseEntity<Map> response = restTemplate.postForEntity(authUrl("/register"), body, Map.class);
+        if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+            throw new IllegalStateException("Failed to register full-link user " + username);
+        }
+        String userId = String.valueOf(response.getBody().get("user_id"));
+        registrationService.approveRegistration(userId, role, null, "full-link-test");
+        return response.getBody();
     }
 
     /**

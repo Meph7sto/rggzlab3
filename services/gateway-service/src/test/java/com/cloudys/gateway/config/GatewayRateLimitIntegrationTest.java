@@ -36,6 +36,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class GatewayRateLimitIntegrationTest {
 
     private static final String TEST_SECRET = "test-gateway-jwt-secret-minimum-32-chars";
+    private static final String STRICT_ROUTE = "ratelimit-test";
+    private static final String REFILL_ROUTE = "ratelimit-refill-test";
 
     @Autowired
     private WebTestClient webTestClient;
@@ -61,7 +63,8 @@ class GatewayRateLimitIntegrationTest {
     @BeforeEach
     void setUp() {
         rateLimiter.reset();
-        rateLimiter.addRouteConfig("ratelimit-test", 5, 3);
+        rateLimiter.addRouteConfig(STRICT_ROUTE, 1, 3);
+        rateLimiter.addRouteConfig(REFILL_ROUTE, 5, 3);
     }
 
     // ---- tests ---------------------------------------------------------
@@ -72,12 +75,12 @@ class GatewayRateLimitIntegrationTest {
         String key = "user:d1";
 
         for (int i = 0; i < 3; i++) {
-            assertThat(rateLimiter.isAllowed("ratelimit-test", key).block().isAllowed())
+            assertThat(rateLimiter.isAllowed(STRICT_ROUTE, key).block().isAllowed())
                     .as("direct #" + (i + 1))
                     .isTrue();
         }
 
-        assertThat(rateLimiter.isAllowed("ratelimit-test", key).block().isAllowed())
+        assertThat(rateLimiter.isAllowed(STRICT_ROUTE, key).block().isAllowed())
                 .as("direct #4 should be denied")
                 .isFalse();
     }
@@ -178,14 +181,14 @@ class GatewayRateLimitIntegrationTest {
 
         // Exhaust
         for (int i = 0; i < 3; i++) {
-            webTestClient.get().uri("/api/v2/ratelimit-test/ok")
+            webTestClient.get().uri("/api/v2/ratelimit-refill-test/ok")
                     .header(Constants.HEADER_AUTHORIZATION, Constants.TOKEN_PREFIX + token)
                     .exchange()
                     .expectStatus().value(s -> assertThat(s).isNotEqualTo(429));
         }
 
         // Rate-limited
-        webTestClient.get().uri("/api/v2/ratelimit-test/ok")
+        webTestClient.get().uri("/api/v2/ratelimit-refill-test/ok")
                 .header(Constants.HEADER_AUTHORIZATION, Constants.TOKEN_PREFIX + token)
                 .exchange()
                 .expectStatus().isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
@@ -194,7 +197,7 @@ class GatewayRateLimitIntegrationTest {
         Thread.sleep(300);
 
         // Should pass again
-        webTestClient.get().uri("/api/v2/ratelimit-test/ok")
+        webTestClient.get().uri("/api/v2/ratelimit-refill-test/ok")
                 .header(Constants.HEADER_AUTHORIZATION, Constants.TOKEN_PREFIX + token)
                 .exchange()
                 .expectStatus().value(s -> assertThat(s).isNotEqualTo(429));

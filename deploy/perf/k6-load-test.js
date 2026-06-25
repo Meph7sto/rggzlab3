@@ -15,56 +15,54 @@ const apiDuration = new Trend('api_duration');
 
 // Configuration
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:25698';
-const TEST_USER = __ENV.TEST_USER || 'admin_test';
-const TEST_PASS = __ENV.TEST_PASS || 'AdminTest123!';
-const TEST_DISPLAY = __ENV.TEST_DISPLAY || 'Load Test Admin';
+const TEST_TYPE = __ENV.TEST_TYPE || 'smoke';
+const TEST_USER = __ENV.TEST_USER || 'admin';
+const TEST_PASS = __ENV.TEST_PASS || 'admin';
+
+const stagesByType = {
+    smoke: [
+        { duration: '10s', target: 5 },
+        { duration: '20s', target: 5 },
+        { duration: '5s', target: 0 },
+    ],
+    load: [
+        { duration: '30s', target: 20 },
+        { duration: '1m', target: 20 },
+        { duration: '30s', target: 0 },
+    ],
+    stress: [
+        { duration: '1m', target: 50 },
+        { duration: '2m', target: 50 },
+        { duration: '1m', target: 0 },
+    ],
+};
+
+const selectedStages = stagesByType[TEST_TYPE] || stagesByType.smoke;
 
 export const options = {
-    // Smoke test thresholds
     thresholds: {
         'errors': ['rate<0.1'],        // Error rate < 10%
         'login_duration': ['p(95)<3000'], // Login p95 < 3s
         'api_duration': ['p(95)<2000'],   // API p95 < 2s
         'http_req_duration': ['p(95)<3000'],
     },
-    // Ramp-up scenario
     scenarios: {
-        smoke_test: {
+        cloudys_api: {
             executor: 'ramping-vus',
             startVUs: 0,
-            stages: [
-                { duration: '10s', target: 5 },   // Ramp to 5 users
-                { duration: '20s', target: 5 },   // Stay at 5 users
-                { duration: '5s', target: 0 },    // Ramp down
-            ],
+            stages: selectedStages,
         },
     },
 };
 
-let authToken = '';
-let userId = '';
-
 export default function () {
-    group('Auth Flow', function () {
-        // Step 1: Register (idempotent — may fail if user exists)
-        let registerRes = http.post(`${BASE_URL}/api/v2/auth/register`, JSON.stringify({
-            username: `${TEST_USER}_${__VU}`,
-            password: TEST_PASS,
-            display_name: `${TEST_DISPLAY} ${__VU}`,
-            role: 'super_admin',
-        }), {
-            headers: { 'Content-Type': 'application/json' },
-            tags: { name: 'register' },
-        });
-        // Register may 200 (new) or 409 (already exists) — both acceptable
-        check(registerRes, {
-            'register status ok': (r) => r.status === 200 || r.status === 409,
-        }) || errorRate.add(1);
+    let authToken = '';
 
-        // Step 2: Login
+    group('Auth Flow', function () {
+        // Step 1: Login with the seeded approved admin account.
         let loginStart = Date.now();
         let loginRes = http.post(`${BASE_URL}/api/v2/auth/login`, JSON.stringify({
-            username: `${TEST_USER}_${__VU}`,
+            username: TEST_USER,
             password: TEST_PASS,
         }), {
             headers: { 'Content-Type': 'application/json' },
@@ -81,9 +79,8 @@ export default function () {
             return;
         }
         authToken = loginRes.json('token');
-        userId = loginRes.json('user_id');
 
-        // Step 3: Verify token
+        // Step 2: Verify token
         let verifyStart = Date.now();
         let verifyRes = http.get(`${BASE_URL}/api/v2/auth/verify`, {
             headers: { 'Authorization': `Bearer ${authToken}` },
@@ -97,8 +94,9 @@ export default function () {
         if (!authToken) return;
 
         // Create product
+        const suffix = `${__VU}-${__ITER}-${Date.now()}`;
         let prodRes = http.post(`${BASE_URL}/api/v2/product/products`, JSON.stringify({
-            name: `Perf Test Product ${__VU}`,
+            name: `Perf Test Product ${suffix}`,
             description: 'Load test product',
         }), {
             headers: {
@@ -122,7 +120,7 @@ export default function () {
         // Create project
         if (productId) {
             let projRes = http.post(`${BASE_URL}/api/v2/manage/projects`, JSON.stringify({
-                name: `Perf Test Project ${__VU}`,
+                name: `Perf Test Project ${suffix}`,
                 description: 'Load test project',
                 product_id: productId,
             }), {
@@ -151,7 +149,7 @@ export default function () {
 
     group('Health Check', function () {
         let healthStart = Date.now();
-        let healthRes = http.get(`${BASE_URL}/health`, {
+        let healthRes = http.get(`${BASE_URL}/actuator/health`, {
             tags: { name: 'health' },
         });
         apiDuration.add(Date.now() - healthStart);
@@ -162,7 +160,7 @@ export default function () {
 }
 
 export function setup() {
-    console.log(`Starting Cloudys load test against ${BASE_URL}`);
+    console.log(`Starting Cloudys ${TEST_TYPE} test against ${BASE_URL}`);
     return {};
 }
 

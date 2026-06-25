@@ -26,24 +26,20 @@ class FullLinkProjectFlowTest extends FullLinkBaseTest {
 
     private String authToken;
     private String productId;
+    private String runId;
 
     /**
      * Register an admin user and login to get a token before each test class.
      */
     @BeforeEach
     void setUp() {
-        // Register admin user
-        Map<String, Object> adminBody = Map.of(
-                "username", "project_admin",
-                "password", "ProjectAdmin123!",
-                "display_name", "Project Admin",
-                "role", "super_admin"
-        );
-        restTemplate.postForEntity(authUrl("/register"), adminBody, Map.class);
+        runId = uniqueSuffix();
+        String username = "project_admin_" + runId;
+        registerApprovedUser(username, "ProjectAdmin123!", "Project Admin", "super_admin");
 
         // Login
         Map<String, Object> loginBody = Map.of(
-                "username", "project_admin",
+                "username", username,
                 "password", "ProjectAdmin123!"
         );
         ResponseEntity<Map> loginResp = restTemplate.postForEntity(
@@ -63,7 +59,7 @@ class FullLinkProjectFlowTest extends FullLinkBaseTest {
 
             // Create product
             Map<String, Object> createBody = Map.of(
-                    "name", "Test Product Alpha",
+                    "name", "Test Product Alpha " + runId,
                     "description", "A test product for full-link testing"
             );
 
@@ -76,7 +72,7 @@ class FullLinkProjectFlowTest extends FullLinkBaseTest {
             assertThat(createResp.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(createResp.getBody()).isNotNull();
             assertThat(createResp.getBody().get("product_id")).isNotNull();
-            assertThat(createResp.getBody().get("name")).isEqualTo("Test Product Alpha");
+            assertThat(createResp.getBody().get("name")).isEqualTo("Test Product Alpha " + runId);
             productId = (String) createResp.getBody().get("product_id");
 
             // List products
@@ -90,7 +86,7 @@ class FullLinkProjectFlowTest extends FullLinkBaseTest {
 
             // Update product
             Map<String, Object> updateBody = Map.of(
-                    "name", "Test Product Alpha v2",
+                    "name", "Test Product Alpha v2 " + runId,
                     "description", "Updated description"
             );
             ResponseEntity<Map> updateResp = restTemplate.exchange(
@@ -99,7 +95,7 @@ class FullLinkProjectFlowTest extends FullLinkBaseTest {
                     new HttpEntity<>(updateBody, headers),
                     Map.class);
             assertThat(updateResp.getStatusCode()).isEqualTo(HttpStatus.OK);
-            assertThat(updateResp.getBody().get("name")).isEqualTo("Test Product Alpha v2");
+            assertThat(updateResp.getBody().get("name")).isEqualTo("Test Product Alpha v2 " + runId);
         }
     }
 
@@ -115,7 +111,7 @@ class FullLinkProjectFlowTest extends FullLinkBaseTest {
 
             // First create a product
             Map<String, Object> productBody = Map.of(
-                    "name", "Project Product",
+                    "name", "Project Product " + runId,
                     "description", "Product for project test"
             );
             ResponseEntity<Map> prodResp = restTemplate.exchange(
@@ -127,7 +123,7 @@ class FullLinkProjectFlowTest extends FullLinkBaseTest {
 
             // Create project
             Map<String, Object> projectBody = Map.of(
-                    "name", "Integration Test Project",
+                    "name", "Integration Test Project " + runId,
                     "description", "A project created during full-link testing",
                     "product_id", pid
             );
@@ -141,7 +137,7 @@ class FullLinkProjectFlowTest extends FullLinkBaseTest {
             assertThat(projectResp.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(projectResp.getBody()).isNotNull();
             assertThat(projectResp.getBody().get("project_id")).isNotNull();
-            assertThat(projectResp.getBody().get("name")).isEqualTo("Integration Test Project");
+            assertThat(projectResp.getBody().get("name")).isEqualTo("Integration Test Project " + runId);
 
             String projectId = (String) projectResp.getBody().get("project_id");
 
